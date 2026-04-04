@@ -11,6 +11,9 @@ from meal_planning.infrastructure.orm.models import (
     Member,
     Recipe,
     RecipeItem,
+    ScheduledDay,
+    ScheduledMeal,
+    ScheduledMealDish,
     User,
 )
 
@@ -101,3 +104,23 @@ class RecipeItemAdmin(admin.ModelAdmin):
     list_display = ("recipe", "ingredient", "quantity", "unit", "position")
     list_filter = ("recipe__dish__household",)
     raw_id_fields = ("recipe", "ingredient")
+
+
+@admin.register(ScheduledDay)
+class ScheduledDayAdmin(admin.ModelAdmin):
+    list_display = ("date", "household")
+    list_filter = ("household",)
+    raw_id_fields = ("household",)
+
+
+@admin.register(ScheduledMeal)
+class ScheduledMealAdmin(admin.ModelAdmin):
+    list_display = ("mealtime", "day")
+    search_fields = ("mealtime",)
+    raw_id_fields = ("day",)
+
+
+@admin.register(ScheduledMealDish)
+class ScheduledMealDishAdmin(admin.ModelAdmin):
+    list_display = ("meal", "dish", "position")
+    raw_id_fields = ("meal", "dish")

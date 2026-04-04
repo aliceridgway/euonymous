@@ -223,6 +223,87 @@ class Recipe(models.Model):
         return f"Recipe for {self.dish_id}"
 
 
+class ScheduledDay(models.Model):
+    """Calendar day with meals; row exists only while at least one meal remains."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    household = models.ForeignKey(
+        Household,
+        on_delete=models.CASCADE,
+        related_name="scheduled_days",
+    )
+    date = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["household", "date"],
+                name="unique_scheduled_day_per_household_date",
+            ),
+        ]
+        ordering = ["household", "date"]
+        indexes = [
+            models.Index(fields=["household", "date"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.date} @ {self.household_id}"
+
+
+class ScheduledMeal(models.Model):
+    """Meals on a scheduled day, one per mealtime (case-insensitive uniqueness)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    day = models.ForeignKey(
+        ScheduledDay,
+        on_delete=models.CASCADE,
+        related_name="meals",
+    )
+    mealtime = models.CharField(max_length=200)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                Lower("mealtime"),
+                "day",
+                name="unique_mealtime_ci_per_scheduled_day",
+            ),
+        ]
+        ordering = ["day", "mealtime"]
+
+    def __str__(self) -> str:
+        return f"{self.mealtime} on {self.day_id}"
+
+
+class ScheduledMealDish(models.Model):
+    """Dish reference on a scheduled meal; same dish at most once per meal."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    meal = models.ForeignKey(
+        ScheduledMeal,
+        on_delete=models.CASCADE,
+        related_name="meal_dishes",
+    )
+    dish = models.ForeignKey(
+        Dish,
+        on_delete=models.CASCADE,
+        related_name="scheduled_meal_links",
+    )
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["meal", "dish"],
+                name="unique_dish_per_scheduled_meal",
+            ),
+        ]
+        ordering = ["meal", "position", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.dish_id} @ meal {self.meal_id}"
+
+
 class RecipeItem(models.Model):
     """One line on a recipe: one ingredient, optional quantity and unit."""
 

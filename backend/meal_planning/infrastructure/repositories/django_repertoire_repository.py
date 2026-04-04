@@ -51,6 +51,32 @@ class DjangoRepertoireRepository(RepertoireRepositoryPort):
                 "A dish with this name already exists in the household.",
             ) from e
 
+    def get_or_create_active_dish_by_name(
+        self,
+        *,
+        household_id: UUID,
+        name: str,
+    ) -> UUID:
+        cleaned = _normalize_catalog_name(name)
+        existing = (
+            Dish.objects.filter(household_id=household_id)
+            .filter(name__iexact=cleaned)
+            .first()
+        )
+        if existing:
+            return existing.id
+        try:
+            return self.create_dish(household_id=household_id, name=cleaned)
+        except DuplicateDishName:
+            found = (
+                Dish.objects.filter(household_id=household_id)
+                .filter(name__iexact=cleaned)
+                .first()
+            )
+            if found:
+                return found.id
+            raise
+
     def update_dish_name(self, *, household_id: UUID, dish_id: UUID, name: str) -> None:
         cleaned = _normalize_catalog_name(name)
         dish = Dish.objects.filter(pk=dish_id, household_id=household_id).first()

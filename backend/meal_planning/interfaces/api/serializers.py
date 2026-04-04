@@ -128,3 +128,16 @@ class RemoveDishSerializer(serializers.Serializer):
         required=False,
         default=False,
     )
+
+
+class ScheduleDateRangeQuerySerializer(serializers.Serializer):
+    """Inclusive `start_date` and `end_date` (ISO dates)."""
+
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
+
+
+class ScheduleMealWriteSerializer(serializers.Serializer):
+    date = serializers.DateField()
+    mealtime = serializers.CharField(max_length=200)
+    dish_name = serializers.CharField(max_length=200)

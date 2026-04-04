@@ -12,6 +12,9 @@ from meal_planning.application.use_cases import household as household_uc
 from meal_planning.application.use_cases import repertoire as repertoire_uc
 from meal_planning.domain.exceptions import DomainError
 from meal_planning.domain.exceptions import ValidationError as DomainValidationError
+from meal_planning.infrastructure.repositories import (
+    django_schedule_dish_references_port as schedule_dish_refs,
+)
 from meal_planning.infrastructure.repositories.django_household_repository import (
     DjangoHouseholdRepository,
 )
@@ -20,7 +23,6 @@ from meal_planning.infrastructure.repositories.django_repertoire_repository impo
 )
 from meal_planning.infrastructure.repositories.stub_dish_reference_ports import (
     NoOpMenuDishReferencesPort,
-    NoOpScheduleDishReferencesPort,
 )
 from meal_planning.interfaces.api.domain_errors import domain_error_response
 from meal_planning.interfaces.api.serializers import (
@@ -41,8 +43,8 @@ def _repertoire_repo() -> DjangoRepertoireRepository:
     return DjangoRepertoireRepository()
 
 
-def _schedule_port() -> NoOpScheduleDishReferencesPort:
-    return NoOpScheduleDishReferencesPort()
+def _schedule_port() -> schedule_dish_refs.DjangoScheduleDishReferencesPort:
+    return schedule_dish_refs.DjangoScheduleDishReferencesPort()
 
 
 def _menu_port() -> NoOpMenuDishReferencesPort:

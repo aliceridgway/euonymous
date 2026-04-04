@@ -10,6 +10,18 @@ from meal_planning.application.dto.repertoire import DishDetailDTO, DishSummaryD
 class RepertoireRepositoryPort(Protocol):
     def create_dish(self, *, household_id: UUID, name: str) -> UUID: ...
 
+    def get_or_create_active_dish_by_name(
+        self,
+        *,
+        household_id: UUID,
+        name: str,
+    ) -> UUID:
+        """Resolve active dish by trimmed name (case-insensitive).
+
+        Creates dish with empty recipe when none matches.
+        """
+        ...
+
     def update_dish_name(
         self,
         *,

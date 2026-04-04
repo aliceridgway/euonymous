@@ -36,5 +36,9 @@ class DuplicateDishName(ConflictError):
     code = "duplicate_dish_name"
 
 
+class DuplicateDishOnMeal(ConflictError):
+    code = "duplicate_dish_on_meal"
+
+
 class RemoveDishReferencesRequireConfirmation(ConflictError):
     code = "remove_dish_confirmation_required"

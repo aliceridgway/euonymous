@@ -4,6 +4,36 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-04 (Phase 4 implementation summary)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-4/summary.md` |
+| **Prompt** | Please create a summary of Phase 4. Write the result to `documentation/implementation-plan/phase-4/summary.md`. |
+| **Summary** | New Phase 4 implementation summary: ORM (`ScheduledDay`, `ScheduledMeal`, `ScheduledMealDish`) + migration `0004_schedule`; domain error `DuplicateDishOnMeal`; repertoire `get_or_create_active_dish_by_name`; schedule port/repo/use cases; `DjangoScheduleDishReferencesPort` and `RemoveDish` wiring; DRF schedule routes and serializers; factories and `test_schedule_api`; pointers to `AGENTS.md`, plan checklist, and Phase 3 summary. |
+
+---
+
+## 2026-04-04 (Phase 4 schedule — AGENTS)
+
+| Field | Details |
+| --- | --- |
+| **File** | `AGENTS.md` (repository root) |
+| **Prompt** | `@phase-4.md implement this` |
+| **Summary** | Documented Phase 4 schedule API: `GET /schedule/` (inclusive date range, nested days/meals/dishes, mealtime ordering note), `POST /schedule/meals/` (`date`, `mealtime`, `dish_name`, duplicate-dish error), `DELETE .../schedule/meals/<meal_id>/dishes/<dish_id>/`; clarified `RemoveDish` uses real schedule references while menus remain Phase 5 stub. |
+
+---
+
+## 2026-04-04 (Phase 4 plan)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-4/phase-4.md` |
+| **Prompt** | Create an Implementation plan for Phase 4. Write the result to `documentation/implementation-plan/phase-4/phase-4.md`. |
+| **Summary** | New Phase 4 doc: schedule aggregate (`ScheduledDay`, `ScheduledMeal`, meal–dish links); invariants and indexes; `ScheduleMeal` (dish-by-name + shared create path) and `RemoveDishFromScheduledMeal` with cascade; real `ScheduleDishReferencesPort` replacing stub for `RemoveDish`; suggested DRF routes (range GET, add/remove); testing and factories; handoff to Phases 5–6; references to parent plan, Phase 3, domain/commands/workflows/aggregates, charter, AGENTS, and `dish_references` port. |
+
+---
+
 ## 2026-04-04 (Phase 3 implementation summary)
 
 | Field | Details |
