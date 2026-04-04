@@ -63,4 +63,4 @@ For all packages, use the latest stable version.
 Refer to `contributing/django-coding-charter.md` for style guidelines.
 
 ### Changes to documentation
-When changes to any file in the `documentation` directory are made, then please add an entry to `documentation/CHANGELOG.md`. Include the prompt that triggered the change, the changed file and a short summary of the change.
+When changes to any file in the `documentation` directory are made, then please add an entry to `documentation/CHANGELOG.md`. Include the prompt that triggered the change, the changed file, a timestamp and a short summary of the change.
