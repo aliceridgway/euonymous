@@ -4,6 +4,16 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-04 (Phase 1 plan)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-1/phase-1.md` |
+| **Prompt** | Please write an implementation plan for Phase 1 and write the results to `documentation/implementation-plan/phase-1/phase-1.md`. |
+| **Summary** | New Phase 1 doc: goal and exit criteria; user model and migrations; SimpleJWT + httpOnly refresh cookie, CORS/credentials, rotation/blacklist; DRF endpoints (register/login/refresh/logout/me); optional use-case note; pytest + UserFactory; frontend client, token storage, TanStack Query 401→refresh; security/production notes; implementation order and verification checklist; references to parent plan, Phase 0, domain doc, charter, AGENTS. |
+
+---
+
 ## 2026-04-04 (Phase 0 implementation summary)
 
 | Field | Details |
