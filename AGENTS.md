@@ -18,7 +18,7 @@ When naming entities, fields, or behaviors in code, **match that document** (e.g
 
 - `documentation/` — Product and agent docs (domain definition, implementation plans).
 - `backend/` — Django project (`config/`, `manage.py`), **uv** + `pyproject.toml` / `uv.lock`, bounded context package `meal_planning/` (charter layers), tests under `backend/tests/`.
-- `frontend/` — Vite React TypeScript SPA (Phase 1: login + `/me/` against the API).
+- `frontend/` — Vite React TypeScript SPA (auth, `/me/`, households, `/invite` acceptance flow).
 - `docker-compose.yml` — Local PostgreSQL (default host port **5433** to avoid clashing with a local Postgres on 5432; override with `POSTGRES_PUBLISH_PORT`).
 - `.env.example` — Copy to repo-root `.env` for Django (`DATABASE_URL`, `SECRET_KEY`, etc.).
 
@@ -90,8 +90,16 @@ Health check (with runserver up): `GET http://127.0.0.1:8000/health/` → `{"sta
   - `POST .../auth/login/` — body: `email`, `password`; **200** + `{ "access" }` + refresh cookie (no refresh in JSON).
   - `POST .../auth/refresh/` — refresh from cookie; **200** + `{ "access" }` + new refresh cookie when rotated.
   - `POST .../auth/logout/` — clears refresh cookie and blacklists the cookie token when valid.
-  - `GET .../me/` — **200** + `{ "id", "email" }` with valid access token; **401** without.
-- **CORS / cookies (local Vite):** Set `CORS_ALLOWED_ORIGINS` to match the SPA origin (e.g. `http://localhost:5173`). The frontend must call the API with **`credentials: 'include'`** on login, refresh, and logout (implemented in the SPA client). **Use the same hostname** for API and UI where browsers treat cookies strictly (e.g. both `localhost` or both `127.0.0.1`); align `VITE_API_BASE_URL` in `frontend/.env` with that choice.
+  - `GET .../me/` — **200** + `id`, `email`, `primary_household_id` (nullable UUID), `memberships` (active households); **401** without.
+  - `PATCH .../me/` — body: `{ "primary_household_id": "<uuid>" }`; user must be a member of that household; **403** if not.
+- **Phase 2 — Households (prefix `/api/v1/`):**
+  - `GET/POST .../households/` — list active households for the user (with `role`, `member_id`) or create (`{ "name" }`); creator becomes **owner** and gets **primary** if they had none.
+  - `GET .../households/<uuid>/` — detail for members only (**404** if not a member); includes `other_members` (`member_id`, `email`) for leave/successor UX.
+  - `POST .../households/<uuid>/invitations/` — body `{ "email" }`; **owner** only; sends invitation email with link `{FRONTEND_URL}/invite?token=...` (set `FRONTEND_URL` to your Vite origin). Duplicate pending invite for same email → **409**.
+  - `POST .../invitations/accept/` — body `{ "token" }`; authenticated user’s email must match the invitation; **403** if not; idempotent if already a member.
+  - `POST .../households/<uuid>/leave/` — body optional `{ "successor_member_id" }` when **owner** with other members; sole member leave **deactivates** the household. If leaving cleared **primary** and the user still has multiple households, response includes `primary_household_selection_required` and `remaining_household_ids` (use `PATCH /me/` to set primary).
+- **CORS / cookies (local Vite):** Set `CORS_ALLOWED_ORIGINS` to match the SPA origin (e.g. `http://localhost:5173`). The frontend must call the API with **`credentials: 'include'`** on login, refresh, and logout (implemented in the SPA client). **Use the same hostname** for API and UI where browsers treat cookies strictly (e.g. both `localhost` or both `127.0.0.1`); align `VITE_API_BASE_URL` in `frontend/.env` with that choice. Set **`FRONTEND_URL`** in repo-root `.env` to the same SPA origin so invitation emails contain a working accept link.
+- **Email (invites):** Default dev backend is **console** (`EMAIL_BACKEND` in `.env.example`). Use two browsers or incognito to test owner + invitee; invitee opens `/invite?token=...`, signs in or registers with the **invited email**, then accepts.
 - **Production:** Set `DEBUG=False`, `REFRESH_COOKIE_SECURE=true`, HTTPS, tight `ALLOWED_HOSTS` and CORS. For cross-site HTTPS you may need `SameSite=None` with `Secure` (document and test carefully).
 - **Postgres migrations:** If an existing database was migrated **before** `AUTH_USER_MODEL` pointed at the custom user, Django may report inconsistent migration history. For local dev, reset the Compose volume (`docker compose down -v`) and run `migrate` again, or follow Django’s swap procedure.
 

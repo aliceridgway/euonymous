@@ -3,7 +3,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
-from meal_planning.infrastructure.orm.models import User
+from meal_planning.infrastructure.orm.models import Household, Invitation, Member, User
 
 
 @admin.register(User)
@@ -28,6 +28,7 @@ class UserAdmin(DjangoUserAdmin):
             },
         ),
         ("Important dates", {"fields": ("last_login", "date_joined")}),
+        ("Households", {"fields": ("primary_household",)}),
     )
     add_fieldsets = (
         (
@@ -38,3 +39,24 @@ class UserAdmin(DjangoUserAdmin):
             },
         ),
     )
+
+
+@admin.register(Household)
+class HouseholdAdmin(admin.ModelAdmin):
+    list_display = ("name", "is_active", "created_at")
+    list_filter = ("is_active",)
+    search_fields = ("name",)
+
+
+@admin.register(Member)
+class MemberAdmin(admin.ModelAdmin):
+    list_display = ("user", "household", "role", "created_at")
+    list_filter = ("role",)
+    search_fields = ("user__email", "household__name")
+
+
+@admin.register(Invitation)
+class InvitationAdmin(admin.ModelAdmin):
+    list_display = ("email", "household", "expires_at", "accepted_at", "created_at")
+    search_fields = ("email", "token")
+    readonly_fields = ("token", "created_at")

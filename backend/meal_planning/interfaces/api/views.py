@@ -9,11 +9,20 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from meal_planning.application.use_cases import household as household_uc
+from meal_planning.domain.exceptions import DomainError
+from meal_planning.infrastructure.repositories.django_household_repository import (
+    DjangoHouseholdRepository,
+)
 from meal_planning.interfaces.api.cookies import (
     clear_refresh_cookie,
     set_refresh_cookie,
 )
-from meal_planning.interfaces.api.serializers import RegisterSerializer
+from meal_planning.interfaces.api.domain_errors import domain_error_response
+from meal_planning.interfaces.api.serializers import (
+    MePatchSerializer,
+    RegisterSerializer,
+)
 
 
 class CookieTokenObtainPairView(TokenObtainPairView):
@@ -90,9 +99,41 @@ class MeView(APIView):
 
     def get(self, request, *args, **kwargs):
         user = request.user
+        memberships = household_uc.list_memberships(
+            DjangoHouseholdRepository(),
+            user_id=user.pk,
+        )
         return Response(
             {
                 "id": user.pk,
                 "email": user.email,
-            }
+                "primary_household_id": (
+                    str(user.primary_household_id)
+                    if user.primary_household_id
+                    else None
+                ),
+                "memberships": [
+                    {
+                        "household_id": str(m.household_id),
+                        "household_name": m.household_name,
+                        "role": m.role,
+                        "member_id": str(m.member_id),
+                    }
+                    for m in memberships
+                ],
+            },
         )
+
+    def patch(self, request, *args, **kwargs):
+        ser = MePatchSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            household_uc.set_primary_household(
+                DjangoHouseholdRepository(),
+                user_id=request.user.pk,
+                household_id=ser.validated_data["primary_household_id"],
+            )
+        except DomainError as e:
+            return domain_error_response(e)
+        request.user.refresh_from_db(fields=["primary_household_id"])
+        return self.get(request, *args, **kwargs)

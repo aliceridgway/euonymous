@@ -112,6 +112,10 @@ class TestMe:
         assert res.status_code == status.HTTP_200_OK
         assert res.data["email"] == user.email
         assert res.data["id"] == user.pk
+        assert "primary_household_id" in res.data
+        assert "memberships" in res.data
+        assert res.data["primary_household_id"] is None
+        assert res.data["memberships"] == []
 
 
 @pytest.mark.django_db

@@ -32,3 +32,23 @@ class RegisterSerializer(serializers.ModelSerializer):
         validated_data.pop("password_confirm")
         password = validated_data.pop("password")
         return User.objects.create_user(password=password, **validated_data)
+
+
+class CreateHouseholdSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=200)
+
+
+class InviteMemberSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class AcceptInvitationSerializer(serializers.Serializer):
+    token = serializers.CharField(max_length=256)
+
+
+class LeaveHouseholdSerializer(serializers.Serializer):
+    successor_member_id = serializers.UUIDField(required=False, allow_null=True)
+
+
+class MePatchSerializer(serializers.Serializer):
+    primary_household_id = serializers.UUIDField()

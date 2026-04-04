@@ -14,6 +14,16 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-04 (Phase 2 implementation summary)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-2/summary.md` |
+| **Prompt** | Please write a summary of actions taken to `documentation/implementation-plan/phase-2/summary.md`. |
+| **Summary** | New Phase 2 implementation summary: ORM (Household, Member, Invitation, `User.primary_household`) + migration; settings for invites/email; domain errors, DTOs, port, use cases, `DjangoHouseholdRepository`; DRF household + invitation + leave + extended `GET`/`PATCH` `/me/`; `domain_errors`; admin; factories and `test_household_api`; frontend router, `InvitePage`, `HouseholdsPanel`, register in AuthContext, Zod schemas; pointers to AGENTS/`.env.example`; plan checklist vs scope; references to phase-2 plan and Phase 1 summary. |
+
+---
+
 ## 2026-04-04 (Phase 1 implementation summary)
 
 | Field | Details |

@@ -21,6 +21,7 @@ env = environ.Env(
     ACCESS_TOKEN_LIFETIME_MINUTES=(int, 15),
     REFRESH_TOKEN_LIFETIME_DAYS=(int, 7),
     REFRESH_COOKIE_SECURE=(bool, False),
+    INVITATION_EXPIRY_DAYS=(int, 7),
 )
 
 _env_file = REPO_ROOT / ".env"
@@ -130,3 +131,13 @@ CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+# Household invitations: link target for email (SPA origin + path /invite?token=…)
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
+INVITATION_EXPIRY_DAYS = env.int("INVITATION_EXPIRY_DAYS", default=7)
+
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="webmaster@localhost")
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    default="django.core.mail.backends.console.EmailBackend",
+)

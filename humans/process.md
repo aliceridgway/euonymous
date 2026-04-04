@@ -96,3 +96,12 @@ I noticed it completed Step 0 and then recommended going onto Step 3 next.
 I then asked *"How far through Phase 0 are we?"*. It produced a summary of the the steps implemented and the Exit Criteria.
 
 I then asked *"Please write a summary of what you have done to `documentation/implementation-plan/phase-0/summary.md`"*.
+
+### Executed Phase 1
+
+As before, I instructed the LLM to generate an implmentation plan for Phase 1 and then instructed it to implement it.
+
+At the end of the implmentation, I was able to run the frontend and backend servers and log in.
+
+### Executed Phase 2
+

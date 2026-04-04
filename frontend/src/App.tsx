@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { Link } from 'react-router-dom'
 
+import { HouseholdsPanel } from './components/HouseholdsPanel'
 import { useAuth } from './context/AuthContext'
 import { loginFormSchema, type LoginFormValues } from './schemas/auth'
 
@@ -40,22 +42,33 @@ export default function App() {
 
   if (me) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 p-8">
-        <header>
-          <h1 className="text-2xl font-semibold text-slate-900">Euonymous</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Signed in as{' '}
-            <span className="font-medium text-slate-800">{me.email}</span>
-          </p>
+      <div className="mx-auto flex min-h-screen max-w-2xl flex-col gap-8 p-8">
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold text-slate-900">Euonymous</h1>
+            <p className="mt-2 text-sm text-slate-600">
+              Signed in as{' '}
+              <span className="font-medium text-slate-800">{me.email}</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/invite"
+              className="rounded border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+            >
+              Accept invite
+            </Link>
+            <button
+              type="button"
+              disabled={logoutPending}
+              onClick={() => void logout()}
+              className="rounded border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+            >
+              {logoutPending ? 'Signing out…' : 'Sign out'}
+            </button>
+          </div>
         </header>
-        <button
-          type="button"
-          disabled={logoutPending}
-          onClick={() => void logout()}
-          className="rounded border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-        >
-          {logoutPending ? 'Signing out…' : 'Sign out'}
-        </button>
+        <HouseholdsPanel me={me} />
       </div>
     )
   }
@@ -65,7 +78,12 @@ export default function App() {
       <header>
         <h1 className="text-2xl font-semibold text-slate-900">Euonymous</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Sign in with your account (Phase 1 — JWT access + httpOnly refresh cookie).
+          Sign in to manage households and meal planning (JWT + httpOnly refresh cookie).
+        </p>
+        <p className="text-sm">
+          <Link to="/invite" className="text-blue-600 hover:underline">
+            Have an invitation link?
+          </Link>
         </p>
       </header>
 
