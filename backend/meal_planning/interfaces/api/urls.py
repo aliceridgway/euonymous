@@ -2,6 +2,14 @@
 
 from django.urls import path
 
+from meal_planning.interfaces.api.dish_views import (
+    DishDetailUpdateView,
+    DishListCreateView,
+    DishRemoveView,
+    RecipeItemCreateView,
+    RecipeItemUpdateDestroyView,
+    RecipePatchView,
+)
 from meal_planning.interfaces.api.household_views import (
     AcceptInvitationView,
     HouseholdDetailView,
@@ -47,5 +55,35 @@ urlpatterns = [
         "invitations/accept/",
         AcceptInvitationView.as_view(),
         name="invitations-accept",
+    ),
+    path(
+        "households/<uuid:household_id>/recipe-items/<uuid:recipe_item_id>/",
+        RecipeItemUpdateDestroyView.as_view(),
+        name="recipe-item-update-destroy",
+    ),
+    path(
+        "households/<uuid:household_id>/dishes/<uuid:dish_id>/recipe-items/",
+        RecipeItemCreateView.as_view(),
+        name="dish-recipe-item-create",
+    ),
+    path(
+        "households/<uuid:household_id>/dishes/<uuid:dish_id>/recipe/",
+        RecipePatchView.as_view(),
+        name="dish-recipe-patch",
+    ),
+    path(
+        "households/<uuid:household_id>/dishes/<uuid:dish_id>/remove/",
+        DishRemoveView.as_view(),
+        name="dish-remove",
+    ),
+    path(
+        "households/<uuid:household_id>/dishes/<uuid:dish_id>/",
+        DishDetailUpdateView.as_view(),
+        name="dish-detail-update",
+    ),
+    path(
+        "households/<uuid:household_id>/dishes/",
+        DishListCreateView.as_view(),
+        name="dish-list-create",
     ),
 ]

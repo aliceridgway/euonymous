@@ -52,3 +52,79 @@ class LeaveHouseholdSerializer(serializers.Serializer):
 
 class MePatchSerializer(serializers.Serializer):
     primary_household_id = serializers.UUIDField()
+
+
+class CreateDishSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=200)
+
+
+class UpdateDishSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=200)
+
+
+class RecipePatchSerializer(serializers.Serializer):
+    method = serializers.CharField(
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+        max_length=100_000,
+    )
+    url = serializers.URLField(required=False, allow_null=True, allow_blank=True)
+
+    def validate(self, attrs):
+        data = self.initial_data
+        if not isinstance(data, dict):
+            raise serializers.ValidationError("Invalid payload.")
+        if not any(k in data for k in ("method", "url")):
+            raise serializers.ValidationError("Provide at least one of: method, url.")
+        return attrs
+
+
+class AddRecipeItemSerializer(serializers.Serializer):
+    ingredient_name = serializers.CharField(max_length=200)
+    quantity = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=4,
+        required=False,
+        allow_null=True,
+    )
+    unit = serializers.CharField(
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+        max_length=64,
+    )
+
+
+class UpdateRecipeItemSerializer(serializers.Serializer):
+    ingredient_name = serializers.CharField(required=False, max_length=200)
+    quantity = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=4,
+        required=False,
+        allow_null=True,
+    )
+    unit = serializers.CharField(
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+        max_length=64,
+    )
+
+    def validate(self, attrs):
+        data = self.initial_data
+        if not isinstance(data, dict):
+            raise serializers.ValidationError("Invalid payload.")
+        keys = ("ingredient_name", "quantity", "unit")
+        if not any(k in data for k in keys):
+            raise serializers.ValidationError(
+                "Provide at least one of: ingredient_name, quantity, unit.",
+            )
+        return attrs
+
+
+class RemoveDishSerializer(serializers.Serializer):
+    confirm_strip_menu_and_schedule = serializers.BooleanField(
+        required=False,
+        default=False,
+    )

@@ -4,6 +4,26 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-04 (Phase 3 implementation summary)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-3/summary.md`, `documentation/implementation-plan/phase-3/phase-3.md` |
+| **Prompt** | add the summary |
+| **Summary** | New Phase 3 implementation summary: ORM (Ingredient, Dish soft-delete, Recipe, RecipeItem) + migration `0003_repertoire`; domain quantity + errors; repertoire DTOs, repository port, schedule/menu reference ports and stubs; `DjangoRepertoireRepository` and `repertoire` use cases; DRF `dish_views` + serializers + URLs; admin registrations; factories and `test_repertoire_api` (HTTP + fake-port `RemoveDish` tests); pointers to `AGENTS.md` Phase 3 routes; checklist vs plan and references to phase-3 plan and Phase 2 summary. Phase 3 plan References section now links to the summary. |
+
+---
+
+## 2026-04-04 (Phase 3 plan)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-3/phase-3.md` |
+| **Prompt** | Write an implementation plan for Phase 3 and write the result to `documentation/implementation-plan/phase-3/phase-3.md`. |
+| **Summary** | New Phase 3 doc: repertoire (Ingredient, Dish, Recipe, RecipeItem); soft-delete and partial unique constraints; use cases aligned with `commands.md`; `RemoveDish` confirmation with ports and Phase 4–5 stubs; suggested DRF routes; testing and factories; handoff notes; references to parent plan, Phase 2, domain/aggregate docs, charter, AGENTS. |
+
+---
+
 ## 2026-04-04 (Phase 2 plan)
 
 | Field | Details |

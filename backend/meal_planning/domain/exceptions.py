@@ -26,3 +26,15 @@ class ConflictError(DomainError):
 
 class ValidationError(DomainError):
     code = "validation_error"
+
+
+class InvalidQuantity(ValidationError):
+    code = "invalid_quantity"
+
+
+class DuplicateDishName(ConflictError):
+    code = "duplicate_dish_name"
+
+
+class RemoveDishReferencesRequireConfirmation(ConflictError):
+    code = "remove_dish_confirmation_required"

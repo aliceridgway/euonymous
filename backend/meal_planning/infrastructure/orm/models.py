@@ -4,6 +4,7 @@ import uuid
 
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.db.models.functions import Lower
 
 
 class UserManager(BaseUserManager):
@@ -131,3 +132,125 @@ class User(AbstractUser):
 
     def __str__(self) -> str:
         return self.email
+
+
+class DishQuerySet(models.QuerySet):
+    def active(self):
+        return self.filter(deleted_at__isnull=True)
+
+
+class DishManager(models.Manager.from_queryset(DishQuerySet)):
+    """Default queryset excludes soft-deleted dishes."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at__isnull=True)
+
+
+class Ingredient(models.Model):
+    """Ingredient name unique per household (case-insensitive)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    household = models.ForeignKey(
+        Household,
+        on_delete=models.CASCADE,
+        related_name="ingredients",
+    )
+    name = models.CharField(max_length=200)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                "household",
+                name="unique_ingredient_name_ci_per_household",
+            ),
+        ]
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.household_id})"
+
+
+class Dish(models.Model):
+    """A repertoire dish; soft-deleted while hiding from default queries."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    household = models.ForeignKey(
+        Household,
+        on_delete=models.CASCADE,
+        related_name="dishes",
+    )
+    name = models.CharField(max_length=200)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    objects = DishManager()
+    all_objects = models.Manager()  # noqa: DJ012 — unfiltered; default manager must stay first
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                "household",
+                condition=models.Q(deleted_at__isnull=True),
+                name="unique_active_dish_name_ci_per_household",
+            ),
+        ]
+        ordering = ["name"]
+        indexes = [
+            models.Index(fields=["household", "deleted_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.household_id})"
+
+
+class Recipe(models.Model):
+    """1:1 recipe shell for a dish (method, URL, lines)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    dish = models.OneToOneField(
+        Dish,
+        on_delete=models.CASCADE,
+        related_name="recipe",
+    )
+    method = models.TextField(blank=True, default="")
+    url = models.URLField(blank=True, default="")
+
+    class Meta:
+        ordering = ["dish_id"]
+
+    def __str__(self) -> str:
+        return f"Recipe for {self.dish_id}"
+
+
+class RecipeItem(models.Model):
+    """One line on a recipe: one ingredient, optional quantity and unit."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    recipe = models.ForeignKey(
+        Recipe,
+        on_delete=models.CASCADE,
+        related_name="items",
+    )
+    ingredient = models.ForeignKey(
+        Ingredient,
+        on_delete=models.PROTECT,
+        related_name="recipe_items",
+    )
+    quantity = models.DecimalField(
+        max_digits=12,
+        decimal_places=4,
+        null=True,
+        blank=True,
+    )
+    unit = models.CharField(max_length=64, blank=True, null=True)  # noqa: DJ001
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["recipe", "position", "id"]
+        indexes = [
+            models.Index(fields=["recipe", "position"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.ingredient.name} @ {self.recipe_id}"

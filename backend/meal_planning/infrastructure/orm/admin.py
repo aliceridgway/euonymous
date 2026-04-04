@@ -3,7 +3,16 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
-from meal_planning.infrastructure.orm.models import Household, Invitation, Member, User
+from meal_planning.infrastructure.orm.models import (
+    Dish,
+    Household,
+    Ingredient,
+    Invitation,
+    Member,
+    Recipe,
+    RecipeItem,
+    User,
+)
 
 
 @admin.register(User)
@@ -60,3 +69,35 @@ class InvitationAdmin(admin.ModelAdmin):
     list_display = ("email", "household", "expires_at", "accepted_at", "created_at")
     search_fields = ("email", "token")
     readonly_fields = ("token", "created_at")
+
+
+@admin.register(Ingredient)
+class IngredientAdmin(admin.ModelAdmin):
+    list_display = ("name", "household")
+    search_fields = ("name",)
+    list_filter = ("household",)
+
+
+@admin.register(Dish)
+class DishAdmin(admin.ModelAdmin):
+    list_display = ("name", "household", "deleted_at")
+    search_fields = ("name",)
+    list_filter = ("household", "deleted_at")
+    raw_id_fields = ("household",)
+
+    def get_queryset(self, request):
+        return Dish.all_objects.select_related("household")
+
+
+@admin.register(Recipe)
+class RecipeAdmin(admin.ModelAdmin):
+    list_display = ("dish", "url")
+    search_fields = ("method", "url")
+    raw_id_fields = ("dish",)
+
+
+@admin.register(RecipeItem)
+class RecipeItemAdmin(admin.ModelAdmin):
+    list_display = ("recipe", "ingredient", "quantity", "unit", "position")
+    list_filter = ("recipe__dish__household",)
+    raw_id_fields = ("recipe", "ingredient")
