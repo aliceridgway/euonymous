@@ -3,8 +3,12 @@ Django settings for config project.
 
 Configuration is loaded from environment variables via django-environ.
 Optional repo-root `.env` is read when present (see `REPO_ROOT`).
+
+JWT: access token in JSON; refresh token in httpOnly cookie only (browser clients).
+Refresh rotation + blacklist: see SIMPLE_JWT below and AGENTS.md.
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -14,6 +18,9 @@ REPO_ROOT = BASE_DIR.parent
 
 env = environ.Env(
     DEBUG=(bool, False),
+    ACCESS_TOKEN_LIFETIME_MINUTES=(int, 15),
+    REFRESH_TOKEN_LIFETIME_DAYS=(int, 7),
+    REFRESH_COOKIE_SECURE=(bool, False),
 )
 
 _env_file = REPO_ROOT / ".env"
@@ -34,11 +41,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "corsheaders",
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "meal_planning.infrastructure.orm",
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -90,3 +100,33 @@ USE_TZ = True
 STATIC_URL = "static/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_USER_MODEL = "meal_planning_infra_orm.User"
+
+_access_minutes = env.int("ACCESS_TOKEN_LIFETIME_MINUTES", default=15)
+_refresh_days = env.int("REFRESH_TOKEN_LIFETIME_DAYS", default=7)
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.AllowAny",),
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=_access_minutes),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=_refresh_days),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}
+
+REFRESH_COOKIE_NAME = env("REFRESH_COOKIE_NAME", default="refresh_token")
+REFRESH_COOKIE_SECURE = env.bool("REFRESH_COOKIE_SECURE", default=False)
+REFRESH_COOKIE_SAMESITE = env("REFRESH_COOKIE_SAMESITE", default="Lax")
+REFRESH_COOKIE_PATH = env("REFRESH_COOKIE_PATH", default="/")
+
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
+CORS_ALLOW_CREDENTIALS = True
+
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])

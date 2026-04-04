@@ -18,7 +18,7 @@ When naming entities, fields, or behaviors in code, **match that document** (e.g
 
 - `documentation/` — Product and agent docs (domain definition, implementation plans).
 - `backend/` — Django project (`config/`, `manage.py`), **uv** + `pyproject.toml` / `uv.lock`, bounded context package `meal_planning/` (charter layers), tests under `backend/tests/`.
-- `frontend/` — Vite React TypeScript SPA (Phase 0 scaffold pending if not yet present).
+- `frontend/` — Vite React TypeScript SPA (Phase 1: login + `/me/` against the API).
 - `docker-compose.yml` — Local PostgreSQL (default host port **5433** to avoid clashing with a local Postgres on 5432; override with `POSTGRES_PUBLISH_PORT`).
 - `.env.example` — Copy to repo-root `.env` for Django (`DATABASE_URL`, `SECRET_KEY`, etc.).
 
@@ -58,13 +58,13 @@ For all packages, use the latest stable version.
 - React Hook Form + Zod
 - Tailwind
 
-## How to run (backend, Phase 0)
+## How to run (backend)
 
 Requires [uv](https://docs.astral.sh/uv/) on your PATH and Docker for Postgres.
 
 ```bash
 # From repository root
-cp .env.example .env   # adjust SECRET_KEY and vars if needed
+cp .env.example .env   # set CORS_ALLOWED_ORIGINS for your Vite origin; see Phase 1 auth below
 docker compose up -d
 
 cd backend
@@ -76,18 +76,40 @@ uv run ruff format --check .
 uv run python manage.py runserver
 ```
 
-Health check (with runserver up): `GET http://127.0.0.1:8000/health/` → `{"status": "ok"}`.
+Create an admin user when needed: `uv run python manage.py createsuperuser` (email + password).
 
-### Frontend (Phase 0)
+Health check (with runserver up): `GET http://127.0.0.1:8000/health/` → `{"status": "ok"}` (no JWT).
+
+### Phase 1 — Auth and API
+
+- **User model:** `meal_planning.infrastructure.orm.User` (`AUTH_USER_MODEL`), **email** as login identifier (`USERNAME_FIELD`).
+- **JWT:** Short-lived **access** token in JSON (`Authorization: Bearer`). **Refresh** token only in an **httpOnly** cookie (default name `refresh_token`, configurable via `REFRESH_COOKIE_*` in `.env`).
+- **Rotation:** `ROTATE_REFRESH_TOKENS` and `BLACKLIST_AFTER_ROTATION` are **on** (`rest_framework_simplejwt.token_blacklist`). Each refresh returns a new refresh token and blacklists the previous one.
+- **Endpoints (prefix `/api/v1/`):**
+  - `POST .../auth/register/` — body: `email`, `password`, `password_confirm`; **201** + `{ "access" }` + refresh cookie (same as login).
+  - `POST .../auth/login/` — body: `email`, `password`; **200** + `{ "access" }` + refresh cookie (no refresh in JSON).
+  - `POST .../auth/refresh/` — refresh from cookie; **200** + `{ "access" }` + new refresh cookie when rotated.
+  - `POST .../auth/logout/` — clears refresh cookie and blacklists the cookie token when valid.
+  - `GET .../me/` — **200** + `{ "id", "email" }` with valid access token; **401** without.
+- **CORS / cookies (local Vite):** Set `CORS_ALLOWED_ORIGINS` to match the SPA origin (e.g. `http://localhost:5173`). The frontend must call the API with **`credentials: 'include'`** on login, refresh, and logout (implemented in the SPA client). **Use the same hostname** for API and UI where browsers treat cookies strictly (e.g. both `localhost` or both `127.0.0.1`); align `VITE_API_BASE_URL` in `frontend/.env` with that choice.
+- **Production:** Set `DEBUG=False`, `REFRESH_COOKIE_SECURE=true`, HTTPS, tight `ALLOWED_HOSTS` and CORS. For cross-site HTTPS you may need `SameSite=None` with `Secure` (document and test carefully).
+- **Postgres migrations:** If an existing database was migrated **before** `AUTH_USER_MODEL` pointed at the custom user, Django may report inconsistent migration history. For local dev, reset the Compose volume (`docker compose down -v`) and run `migrate` again, or follow Django’s swap procedure.
+
+**Tests:** `pytest` uses `config.settings_test` (in-memory SQLite) so it does not require Postgres. Production-like checks still use `DATABASE_URL` when you run the app.
+
+### Frontend
 
 Use **Node.js 18.18+** (or 20 LTS). From `frontend/`:
 
 ```bash
+cp .env.example .env   # set VITE_API_BASE_URL to your Django origin (see CORS note above)
 npm install
 npm run dev
 ```
 
-Stub UI at `/` exercises Tailwind, TanStack Query, React Hook Form, and Zod. Production build: `npm run build`.
+The SPA keeps the **access token in memory** (not `localStorage`). The refresh token stays in the **httpOnly** cookie only. API calls use a small `fetch` wrapper: on **401**, the client attempts **one** refresh via the cookie, then retries the original request once.
+
+Production build: `npm run build`.
 
 ### Docker images (optional smoke)
 

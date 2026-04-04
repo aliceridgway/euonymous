@@ -4,6 +4,26 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-04 (Phase 2 plan)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-2/phase-2.md` |
+| **Prompt** | Please write an implementation plan for Phase 2 and write it to `documentation/implementation-plan/phase-2/phase-2.md`. |
+| **Summary** | New Phase 2 doc: household aggregate (Household, Member, Invitation, primary household on User); domain rules and modeling notes; use cases aligned with `commands.md`; DRF routes, permissions, serializers; email/invite links; pytest/factories; minimal frontend slice; suggested order and verification checklist; references to parent plan, Phase 1, domain/aggregate docs, charter, AGENTS. |
+
+---
+
+## 2026-04-04 (Phase 1 implementation summary)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/phase-1/summary.md` |
+| **Prompt** | Please write a summary of what you did for phase-1 and write it to `Documentation/phase-1/summary.md`. |
+| **Summary** | New Phase 1 implementation summary: custom email user + migrations/admin; SimpleJWT with rotation/blacklist; httpOnly refresh cookie views and `/api/v1/` auth + `/me/`; CORS/cookie env vars; `settings_test` + pytest + `UserFactory`; frontend API client (memory token, credentials, single 401→refresh retry), AuthContext, login UI, Zod schemas; AGENTS/`.env.example` notes; operational Postgres prerequisite for migrate; references to phase-1 plan and Phase 0 summary. |
+
+---
+
 ## 2026-04-04 (Phase 1 plan)
 
 | Field | Details |
