@@ -1,6 +1,6 @@
 # Implementation plan
 
-A phased path from an empty repo to a shippable Euonymous product. It follows `AGENTS.md` (Django + DRF + JWT, PostgreSQL, React + Vite + TanStack Query, and so on), `contributing/django-coding-charter.md` (clean architecture, use-case-driven design), and the product specs in `documentation/domain-definition.md`, `documentation/aggregate-boundaries.md`, `documentation/commands.md`, and `documentation/workflows.md`.
+A phased path from an empty repo to a shippable Euonymous product. It follows `AGENTS.md` (Django + DRF + JWT, PostgreSQL, React + Vite + TanStack Query, and so on), **Docker** for local PostgreSQL (Compose) and deployable images, `contributing/django-coding-charter.md` (clean architecture, use-case-driven design), and the product specs in `documentation/domain-definition.md`, `documentation/aggregate-boundaries.md`, `documentation/commands.md`, and `documentation/workflows.md`.
 
 ## Goals and constraints
 
@@ -26,16 +26,32 @@ euonymous/
   frontend/                  # Vite + React + TypeScript
   documentation/             # existing product docs
   contributing/
-  docker-compose.yml         # optional: Postgres (and mail catcher for dev)
+  docker-compose.yml         # local dependencies (Postgres; optional dev mail)
+  backend/Dockerfile         # backend image (CI, production-like runs)
+  frontend/Dockerfile        # frontend static build or dev server image as needed
   .env.example
 ```
 
 The charter’s `meal_planning/` package maps to the four layers (`domain`, `application`, `infrastructure`, `interfaces`). Django “apps” under `infrastructure/orm` or a thin `apps` folder are an implementation detail as long as ORM models stay infrastructure and use cases orchestrate.
 
+## Docker
+
+**Local development (default path):** run infrastructure with Docker Compose so every developer gets the same PostgreSQL version and ports. Keep the Django and Vite processes on the host (`uv run`, `npm run dev`) for fast reloads unless you later add optional compose services that mount the source tree.
+
+- **`docker-compose.yml`:** at minimum a `postgres` service with a named volume for data, healthcheck, and published port (e.g. `5432`). Optionally add **Mailpit** (or similar) for invite and auth-related email in development; point `EMAIL_URL` / Django email settings at it.
+- **`DATABASE_URL`:** from the host, use `localhost` and the mapped port; from a containerized app service, use the compose service name as hostname.
+- **`backend/Dockerfile`:** multi-stage if useful: install deps with `uv`, run `gunicorn`/`uvicorn` (or `manage.py` for one-off tasks). Use for CI image builds, manual “run like prod” checks, and deployment.
+- **`frontend/Dockerfile`:** production-oriented build stage (`npm ci`, `vite build`) serving static assets via nginx or your platform’s static host; optional second target for a dev server only if you containerize the SPA.
+- **`.dockerignore`:** exclude `__pycache__`, `.venv`, `node_modules`, and local env files to keep builds small and deterministic.
+
+**CI:** build the same Dockerfiles (or a compose `build` graph) in the pipeline so regressions in container layout are caught early; run `pytest` inside the backend image or on the runner with a Postgres service container—pick one approach and document it in `AGENTS.md` when stable.
+
+**Production / Phase 8:** treat the backend image plus managed PostgreSQL (or a compose stack on a VM) as the deployment unit; document registry, env injection, migrations (entrypoint or release phase), and cookie/`Secure` settings for the real HTTPS origin.
+
 ## Cross-cutting foundations (do early)
 
-1. **Environment:** `django-environ`, `.env.example` for `DATABASE_URL`, `SECRET_KEY`, JWT signing, email backend, `CORS_ALLOWED_ORIGINS`, cookie flags (`Secure`, `SameSite`) for production vs local HTTP.
-2. **PostgreSQL:** use from day one; enforce household-scoped uniqueness with DB constraints where possible (dish name, ingredient name, schedule invariants supplemented in domain/use cases).
+1. **Environment:** `django-environ`, `.env.example` for `DATABASE_URL`, `SECRET_KEY`, JWT signing, email backend, `CORS_ALLOWED_ORIGINS`, cookie flags (`Secure`, `SameSite`) for production vs local HTTP. Include compose-oriented examples (e.g. Postgres user, db name, port) next to host-native overrides if you support both.
+2. **PostgreSQL:** use from day one; provision it via Docker Compose for local dev; enforce household-scoped uniqueness with DB constraints where possible (dish name, ingredient name, schedule invariants supplemented in domain/use cases).
 3. **API shape:** resource-oriented DRF endpoints grouped by aggregate, with use cases invoked from views/serializers’ `create`/`update` only as thin adapters—or dedicated action endpoints for commands like `ApplyMenuToSchedule` and `ImportScheduledMealsToShoppingList`.
 4. **Identifiers:** prefer UUIDs for public ids to simplify client merging and logs; keep internal serial keys if useful for joins.
 5. **Soft delete:** `RemoveDish` requires a strategy (flag + filtered querysets, manager); plan migrations for stripping foreign references from menus and schedule in the same transaction as marking the dish deleted.
@@ -50,9 +66,10 @@ The charter’s `meal_planning/` package maps to the four layers (`domain`, `app
 | Django project + `meal_planning` package skeleton | Folders per charter: `domain`, `application` (`use_cases`, `commands`, `ports`, `dto`), `infrastructure`, `interfaces`. |
 | `ruff`, `pytest`, `pytest-django`, Factory Boy | CI-ready `pytest` run; optional GitHub Actions later. |
 | Vite React TS app | Tailwind, TanStack Query, React Hook Form + Zod stub page. |
-| Local Postgres | Docker Compose or native; document connection. |
+| Docker Compose | `postgres` (required); optional mail catcher; documented `docker compose up -d` and `DATABASE_URL` for host-run Django. |
+| Dockerfiles | Backend (and frontend build) images sufficient for CI smoke build; document `docker build` from repo root or per package. |
 
-**Exit:** `manage.py migrate` on empty DB; backend test suite runs zero tests green; frontend dev server runs.
+**Exit:** `docker compose up -d` brings up Postgres; `manage.py migrate` on empty DB against that instance; backend test suite runs zero tests green; frontend dev server runs (against the same DB URL pattern).
 
 ---
 
@@ -160,7 +177,7 @@ Use shared Zod schemas or generated types from OpenAPI if you add `drf-spectacul
 | Indexes | `(household_id, date)` on days; `(household_id, name)` on dishes and ingredients; FK indexes as needed for schedule imports. |
 | Rate limiting / abuse | Login and invite endpoints. |
 | Observability | Structured logging for use case failures; optional Sentry. |
-| Deployment | Document build: `collectstatic` if any, environment variables, cookie `Secure` in production. |
+| Deployment | Document container images (registry tags), runtime env vars, migration strategy on deploy, reverse proxy/TLS, and cookie `Secure` in production; `collectstatic` if served from Django or baked into the image. |
 
 ---
 
@@ -205,7 +222,7 @@ Menus depend on dishes only for references; shopping list import depends on sche
 
 ## Documentation maintenance
 
-When commands or rules change in code, update `documentation/commands.md` or `domain-definition.md` as agreed by the team. After layout and run commands stabilize, add **How to run** to `AGENTS.md` per its own instructions.
+When commands or rules change in code, update `documentation/commands.md` or `domain-definition.md` as agreed by the team. After layout and run commands stabilize, add **How to run** to `AGENTS.md` per its own instructions, including `docker compose` for dependencies and how to run backend/frontend against it.
 
 ---
 

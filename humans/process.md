@@ -67,4 +67,19 @@ These documents allow me to evaluate the LLM's understanding of the domain and p
 *Create an implementation plan and write the result to `documentation/implementation-plan.md`*
 """
 
-I reviewed the plan, committed it and then asked it to add Docker.
+### Created a CHANGELOG.md
+
+Added to AGENTS.md:
+
+"""
+When changes to any file in the `documentation` directory are made, then please add an entry to `documentation/CHANGELOG.md`. Include the prompt that triggered the change, the changed file, a timestamp and a short summary of the change.
+"""
+
+I tested this by telling the LLM to update the implementation plan to use Docker. It didn't work but I was able to instruct the LLM to update CHANGELOG.md in a separate prompt.
+
+### Refined the implementation plan.
+```
+*Please create an implementation plan for Phase 0 of @documentation/implementation-plan.md . Write the plan to `documentation/implementation-plan/phase-0.md.*
+```
+
+This prompt created `phase-0.md` and automatically updated `CHANGELOG.md` :tada:.
