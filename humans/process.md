@@ -83,3 +83,16 @@ I tested this by telling the LLM to update the implementation plan to use Docker
 ```
 
 This prompt created `phase-0.md` and automatically updated `CHANGELOG.md` :tada:.
+
+### Executed Phase 0
+"""
+*Please execute Step 1 of `phase-0.md`*
+"""
+
+It worked for 14m33s (though some of that time was due to Eleanor waking from her nap) and used about 3M tokens.
+
+I noticed it completed Step 0 and then recommended going onto Step 3 next.
+
+I then asked *"How far through Phase 0 are we?"*. It produced a summary of the the steps implemented and the Exit Criteria.
+
+I then asked *"Please write a summary of what you have done to `documentation/implementation-plan/phase-0/summary.md`"*.
