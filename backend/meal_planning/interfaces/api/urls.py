@@ -27,6 +27,13 @@ from meal_planning.interfaces.api.schedule_views import (
     ScheduleMealCreateView,
     ScheduleRangeView,
 )
+from meal_planning.interfaces.api.shopping_views import (
+    ShoppingListDetailPatchDeleteView,
+    ShoppingListImportScheduleView,
+    ShoppingListItemCreateView,
+    ShoppingListItemPatchDeleteView,
+    ShoppingListListCreateView,
+)
 from meal_planning.interfaces.api.views import (
     CookieTokenObtainPairView,
     CookieTokenRefreshView,
@@ -125,5 +132,30 @@ urlpatterns = [
         "households/<uuid:household_id>/menus/",
         MenuListCreateView.as_view(),
         name="menu-list-create",
+    ),
+    path(
+        "households/<uuid:household_id>/shopping-list-items/<uuid:shopping_list_item_id>/",
+        ShoppingListItemPatchDeleteView.as_view(),
+        name="shopping-list-item-patch-delete",
+    ),
+    path(
+        "households/<uuid:household_id>/shopping-lists/<uuid:shopping_list_id>/import-schedule/",
+        ShoppingListImportScheduleView.as_view(),
+        name="shopping-list-import-schedule",
+    ),
+    path(
+        "households/<uuid:household_id>/shopping-lists/<uuid:shopping_list_id>/items/",
+        ShoppingListItemCreateView.as_view(),
+        name="shopping-list-item-create",
+    ),
+    path(
+        "households/<uuid:household_id>/shopping-lists/<uuid:shopping_list_id>/",
+        ShoppingListDetailPatchDeleteView.as_view(),
+        name="shopping-list-detail-patch-delete",
+    ),
+    path(
+        "households/<uuid:household_id>/shopping-lists/",
+        ShoppingListListCreateView.as_view(),
+        name="shopping-list-list-create",
     ),
 ]

@@ -11,7 +11,7 @@ from meal_planning.application.ports.repertoire_repository import (
 from meal_planning.application.ports.schedule_repository import ScheduleRepositoryPort
 from meal_planning.application.use_cases.schedule import (
     MAX_SCHEDULE_RANGE_DAYS,
-    _validate_date_range,
+    validate_inclusive_date_range,
 )
 from meal_planning.domain.exceptions import (
     ApplyMenuRangeNotEmpty,
@@ -145,7 +145,7 @@ def apply_menu_to_schedule(
             f"A menu may span at most {MAX_SCHEDULE_RANGE_DAYS} days.",
         )
     end_date = start_date + timedelta(days=n_days - 1)
-    _validate_date_range(start_date, end_date)
+    validate_inclusive_date_range(start_date, end_date)
     if menu_repo.menu_references_deleted_dish(
         household_id=household_id,
         menu_id=menu_id,

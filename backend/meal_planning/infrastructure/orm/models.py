@@ -437,3 +437,49 @@ class RecipeItem(models.Model):
 
     def __str__(self) -> str:
         return f"{self.ingredient.name} @ {self.recipe_id}"
+
+
+class ShoppingList(models.Model):
+    """Household shopping list container."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    household = models.ForeignKey(
+        Household,
+        on_delete=models.CASCADE,
+        related_name="shopping_lists",
+    )
+    name = models.CharField(max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["household", "-updated_at"]
+        indexes = [
+            models.Index(fields=["household"]),
+        ]
+
+    def __str__(self) -> str:
+        return self.name or f"List {self.pk}"
+
+
+class ShoppingListItem(models.Model):
+    """Line on a shopping list; quantity is always positive at rest."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    shopping_list = models.ForeignKey(
+        ShoppingList,
+        on_delete=models.CASCADE,
+        related_name="items",
+    )
+    name = models.CharField(max_length=200)
+    quantity = models.DecimalField(max_digits=12, decimal_places=4)
+    unit = models.CharField(max_length=64, blank=True, null=True)  # noqa: DJ001
+
+    class Meta:
+        ordering = ["shopping_list", "id"]
+        indexes = [
+            models.Index(fields=["shopping_list"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.shopping_list_id})"

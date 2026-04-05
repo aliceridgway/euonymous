@@ -18,6 +18,8 @@ from meal_planning.infrastructure.orm.models import (
     ScheduledDay,
     ScheduledMeal,
     ScheduledMealDish,
+    ShoppingList,
+    ShoppingListItem,
     User,
 )
 
@@ -153,3 +155,17 @@ class MenuMealAdmin(admin.ModelAdmin):
 class MenuMealDishAdmin(admin.ModelAdmin):
     list_display = ("meal", "dish", "position")
     raw_id_fields = ("meal", "dish")
+
+
+@admin.register(ShoppingList)
+class ShoppingListAdmin(admin.ModelAdmin):
+    list_display = ("name", "household", "updated_at")
+    search_fields = ("name",)
+    raw_id_fields = ("household",)
+
+
+@admin.register(ShoppingListItem)
+class ShoppingListItemAdmin(admin.ModelAdmin):
+    list_display = ("name", "quantity", "unit", "shopping_list")
+    search_fields = ("name",)
+    raw_id_fields = ("shopping_list",)

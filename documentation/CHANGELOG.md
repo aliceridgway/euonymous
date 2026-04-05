@@ -4,6 +4,36 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-05 (Phase 6 implementation summary)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-6/summary.md` |
+| **Prompt** | write this summary to `documentation/implementation-plan/phase-6/summary.md` |
+| **Summary** | New Phase 6 implementation summary: mirrors Phase 5 summary structure; documents ORM (`ShoppingList`, `ShoppingListItem`), migration `0006_shopping_lists`, domain normalisation, DTOs/port/repo/use cases, shared `validate_inclusive_date_range`, repertoire `recipe_lines_by_dish_id`, API routes/serializers/views, factories and tests, docs/ops, checklist vs plan; links to `phase-6.md`, Phase 5 summary, and `AGENTS.md`. |
+
+---
+
+## 2026-04-05 (Phase 6 — AGENTS)
+
+| Field | Details |
+| --- | --- |
+| **File** | `AGENTS.md` (repository root) |
+| **Prompt** | `@phase-6.md Implement this` |
+| **Summary** | Documented Phase 6 shopping list API: list/create, detail/rename/delete, add item (merge, default quantity), patch/delete item at `.../shopping-list-items/<uuid>/`, import from schedule (snapshot, merge semantics, 366-day cap, non-idempotent). |
+
+---
+
+## 2026-04-05 (Phase 6 plan)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-6/phase-6.md` |
+| **Prompt** | Write an implementation plan for Phase 6 and write it to `documentation/implementation-plan/phase-6/phase-6.md` |
+| **Summary** | New Phase 6 doc: shopping list aggregate (`ShoppingList`, `ShoppingListItem`), merge key (name trim + unit bucket including null/empty), commands (`CreateShoppingList` through `ImportScheduledMealsToShoppingList`), snapshot import from schedule via `ScheduleRepositoryPort` + recipe expansion per dish occurrence, consolidation with existing lines, update-merge policy, suggested DRF routes, ports/repos, testing/factories, verification checklist, handoff to Phase 7; references parent plan, Phases 3–5, domain/commands/workflows/aggregates, schedule port/DTOs, charter, `AGENTS.md`. |
+
+---
+
 ## 2026-04-05 (Phase 5 implementation summary)
 
 | Field | Details |

@@ -4,7 +4,11 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
-from meal_planning.application.dto.repertoire import DishDetailDTO, DishSummaryDTO
+from meal_planning.application.dto.repertoire import (
+    DishDetailDTO,
+    DishSummaryDTO,
+    RecipeLineDTO,
+)
 
 
 class RepertoireRepositoryPort(Protocol):
@@ -38,6 +42,14 @@ class RepertoireRepositoryPort(Protocol):
         household_id: UUID,
         dish_id: UUID,
     ) -> DishDetailDTO | None: ...
+
+    def recipe_lines_by_dish_id(
+        self,
+        *,
+        household_id: UUID,
+        dish_ids: frozenset[UUID],
+    ) -> dict[UUID, tuple[RecipeLineDTO, ...]]:
+        """Active dishes only; ordered recipe lines per dish (position, id)."""
 
     def add_recipe_item(
         self,

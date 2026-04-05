@@ -4,7 +4,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from django.db import IntegrityError, transaction
-from django.db.models import Max
+from django.db.models import Max, Prefetch
 from django.utils import timezone
 
 from meal_planning.application.dto.repertoire import (
@@ -129,6 +129,50 @@ class DjangoRepertoireRepository(RepertoireRepositoryPort):
             url=recipe.url or "",
             items=lines,
         )
+
+    def recipe_lines_by_dish_id(
+        self,
+        *,
+        household_id: UUID,
+        dish_ids: frozenset[UUID],
+    ) -> dict[UUID, tuple[RecipeLineDTO, ...]]:
+        if not dish_ids:
+            return {}
+        prefetch_items = Prefetch(
+            "recipe__items",
+            queryset=RecipeItem.objects.select_related("ingredient").order_by(
+                "position",
+                "id",
+            ),
+        )
+        dishes = (
+            Dish.objects.filter(
+                pk__in=dish_ids,
+                household_id=household_id,
+                deleted_at__isnull=True,
+            )
+            .select_related("recipe")
+            .prefetch_related(prefetch_items)
+        )
+        out: dict[UUID, tuple[RecipeLineDTO, ...]] = {}
+        for dish in dishes:
+            recipe = getattr(dish, "recipe", None)
+            if not recipe:
+                out[dish.id] = ()
+                continue
+            lines = tuple(
+                RecipeLineDTO(
+                    id=ri.id,
+                    ingredient_id=ri.ingredient_id,
+                    ingredient_name=ri.ingredient.name,
+                    quantity=ri.quantity,
+                    unit=ri.unit,
+                    position=ri.position,
+                )
+                for ri in recipe.items.all()
+            )
+            out[dish.id] = lines
+        return out
 
     def _resolve_ingredient(self, *, household_id: UUID, name: str) -> Ingredient:
         cleaned = _normalize_catalog_name(name)

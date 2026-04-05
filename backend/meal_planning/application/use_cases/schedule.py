@@ -13,7 +13,8 @@ from meal_planning.domain.exceptions import ValidationError
 MAX_SCHEDULE_RANGE_DAYS = 366
 
 
-def _validate_date_range(start_date: date, end_date: date) -> None:
+def validate_inclusive_date_range(start_date: date, end_date: date) -> None:
+    """Reject inverted or too-long inclusive ranges (schedule + shopping import)."""
     if end_date < start_date:
         raise ValidationError("end_date must be on or after start_date.")
     span = (end_date - start_date).days + 1
@@ -30,7 +31,7 @@ def list_schedule(
     start_date: date,
     end_date: date,
 ) -> list[ScheduleDayReadDTO]:
-    _validate_date_range(start_date, end_date)
+    validate_inclusive_date_range(start_date, end_date)
     return repo.list_days_in_range(
         household_id=household_id,
         start_date=start_date,

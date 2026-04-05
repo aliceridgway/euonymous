@@ -192,3 +192,63 @@ class UpdateMenuSerializer(serializers.Serializer):
 class ApplyMenuSerializer(serializers.Serializer):
     start_date = serializers.DateField()
     overwrite_existing = serializers.BooleanField()
+
+
+class CreateShoppingListSerializer(serializers.Serializer):
+    name = serializers.CharField(
+        max_length=200,
+        required=False,
+        allow_blank=True,
+        default="",
+    )
+
+
+class PatchShoppingListSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=200, required=True, allow_blank=True)
+
+
+class AddShoppingListItemSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=200)
+    quantity = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=4,
+        required=False,
+        allow_null=True,
+    )
+    unit = serializers.CharField(
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+        max_length=64,
+    )
+
+
+class UpdateShoppingListItemSerializer(serializers.Serializer):
+    name = serializers.CharField(required=False, max_length=200)
+    quantity = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=4,
+        required=False,
+        allow_null=True,
+    )
+    unit = serializers.CharField(
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+        max_length=64,
+    )
+
+    def validate(self, attrs):
+        data = self.initial_data
+        if not isinstance(data, dict):
+            raise serializers.ValidationError("Invalid payload.")
+        if not any(k in data for k in ("name", "quantity", "unit")):
+            raise serializers.ValidationError(
+                "Provide at least one of: name, quantity, unit.",
+            )
+        return attrs
+
+
+class ImportScheduleToShoppingListSerializer(serializers.Serializer):
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
