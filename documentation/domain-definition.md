@@ -45,6 +45,8 @@ The household's collection of dishes that can be added to the schedule.
 ### Meal
 A meal has one or more dishes and a meal time. e.g. ['Lasagne', 'Garden Salad'] at 'Dinner'. A meal is not time-specific.
 
+Each **dish on a meal** (on the **schedule** or on a **menu**) may be marked **leftovers**: when `true`, that occurrence is still planned for eating but its **recipe** ingredients are **not** counted toward the shopping list when importing from the schedule. The default is `leftovers=false`.
+
 ### Day
 A day has a collection of meals for a specific date.
 
@@ -101,7 +103,7 @@ Household (1)
 ├── Schedule (1)
 │   ├── Day (0..*)
 │       ├── Meal (1..*)
-│           ├── Dish (1..*)
+│           ├── Dish (1..*)  [each reference: leftovers (0..1), default false]
 │           ├── mealtime (1)
 │
 ├── Shopping List (0..*)
@@ -113,11 +115,13 @@ Household (1)
 ├── Menu (0..*)
 │   ├── MenuDay (1..*)
 │       ├── Meal (1..*)
+│           ├── Dish (1..*)  [each reference: leftovers (0..1), default false]
+│           ├── mealtime (1)
 ```
 
 Capitalised nodes refer to entities. Nodes expressed in lowercase refer to value objects.
 
-Edges from Meal to Dish are references to repertoire dishes. Scheduled and menu meals share the same Meal structure.
+Edges from Meal to Dish are references to repertoire dishes. Scheduled and menu meals share the same Meal structure. Each such reference may store **`leftovers`** (boolean, default `false`).
 
 Owner is derived: the household owner is the Member whose role = owner (exactly one); there is no separate stored Owner relationship or pointer.
 
@@ -153,6 +157,7 @@ A Day must not have multiple meals with the same mealtime.
 
 ### Meals
 - Meals can have multiple dishes. The same dish cannot appear more than once.
+- Each dish reference on a scheduled meal or on a menu meal may have **`leftovers`** set to `true` or `false` (default `false`). When a **menu** is **applied** to the **schedule**, **`leftovers`** is copied onto the corresponding scheduled dish references.
 
 ### Menus
 If a menu is applied to a schedule, then any existing scheduled meals within the apply range will be deleted.
@@ -172,7 +177,7 @@ If a user attempts to add an item to the shopping list but the item's name/unit 
 
 A shopping list may have multiple items of the same name as long as their units are different.
 
-Users shall be able to import the RecipeItems for all scheduled meals in a date range into the ShoppingList. Once that import has taken place, changes to the schedule within that date range will not affect the shopping list.
+Users shall be able to import the RecipeItems for all scheduled meals in a date range into the ShoppingList. **Scheduled dish occurrences with `leftovers=true` are excluded:** their RecipeItems are not copied. Once that import has taken place, changes to the schedule within that date range will not affect the shopping list.
 
 ## Derived vs Stored Data
 
@@ -183,6 +188,7 @@ Users shall be able to import the RecipeItems for all scheduled meals in a date 
 - HouseholdMemberships
 - Ingredients
 - Meals
+- Meal–dish link flags (**leftovers** on each scheduled and menu dish reference)
 - Menus
 - RecipeItems
 - Shopping Lists
@@ -215,11 +221,14 @@ Users shall be able to import the RecipeItems for all scheduled meals in a date 
 ### Schedule
 
 **Users can add meals**
-- A user provides a dish name, a mealtime and a date.
+- A user provides a dish name, a mealtime and a date. The user may set **leftovers** for that dish on the meal (default `false`).
 - The system will look up the dish name in the Dish table. If a Dish record does not exist, it will create one.
 - The system will then look for a Day with the date and create a new Day if required.
 - The system will then look at the Meals assigned to a Day. If there isn't a Meal with the provided mealtime, then a new Meal record will be created and the dish will be added to the meal.
 - If the Day does have a Meal record with the provided mealtime, it will check if the Dish already belongs to the Meal. If the Dish does not already belong to the meal, it will be added. If the dish does already belong to the meal, then the command will be rejected and the user will receive a message *'<dish-name> has already been added'*.
+
+**Users can update leftovers on a scheduled meal**
+- After a meal is on the schedule, the user may change **leftovers** for a dish on that meal between `true` and `false`. Dish name and mealtime are not changed by this action.
 
 **Users can remove dishes from a meal**
 - A user can remove dishes from a meal.
@@ -233,18 +242,19 @@ Users shall be able to import the RecipeItems for all scheduled meals in a date 
 
 **Users can create menus**
 - A user will provide a name e.g. 'Week 1' and an integer 'N' that represents the number of days. For example, the user provides '5' for a Monday to Friday plan.
-- A user will add meals to each of the N days. 
+- A user will add meals to each of the N days. When adding a dish to a meal, the user may set **leftovers** (default `false`).
 - The user can save the menu as long as each day has at least one meal.
 
 **Users can update menus**
 - Users can change the number of days and they can add/remove meals to each day. They may also rename the menu.
 - Users can also reorder the days of the menu.
+- Users can toggle **leftovers** for any dish on any meal in the menu.
 - The menu can be updated as long as each day has at least one meal.
 - If the menu has been applied to a schedule, then the schedule will be unchanged even if the menu's meals have changed.
 
 **Users can apply menus to the schedule**
 - The user selects a menu and a starting date.
-- The meals of the menu over duration N days are applied from the starting date
+- The meals of the menu over duration N days are applied from the starting date, including each dish’s **leftovers** flag on the scheduled meal–dish links.
 - The system will check the schedule for any meals already scheduled in the time period of starting_date + N days
 - If there are existing meals scheduled, then the user will be given the choice 1. Overwrite the schedule or 2. cancel
 
@@ -258,7 +268,8 @@ Users shall be able to import the RecipeItems for all scheduled meals in a date 
 **Users can import meals into shopping lists by providing a date range**
 - The user can select a date range.
 - The system identifies all the dishes that are scheduled in the supplied date range. A dish may appear more than once.
-- The system looks at the RecipeItems for each dish's recipe.
+- For each **scheduled occurrence**, if **leftovers** is `true` for that dish on that meal, the system **skips** that occurrence (no RecipeItems from it are imported).
+- For each remaining occurrence, the system looks at the RecipeItems for that dish's recipe.
 - For each RecipeItem, a new ShoppingListItem is created. The name is copied from the RecipeItem's Ingredient's name. The quantity and the unit are copied from the RecipeItem.
 - If the RecipeItem has no quantity, then a quantity of 1 will be used to create the ShoppingListItem.
 - If the RecipeItem does not define a unit, then no unit will be set on the ShoppingListItem.

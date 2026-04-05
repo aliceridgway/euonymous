@@ -113,12 +113,12 @@ flowchart TD
 
 ### Add meal (by dish name, date, mealtime)
 
-1. User provides **dish** name, **mealtime**, and calendar date.
+1. User provides **dish** name, **mealtime**, and calendar date. User may check **leftovers** (default off → `leftovers=false`).
 2. System finds a **dish** by name in the household; if missing, creates a dish (and empty recipe) with that name.
 3. System finds or creates a **day** for that date.
 4. System finds or creates a **meal** for that **mealtime** on that day (a day cannot have two meals with the same mealtime).
 5. If the **dish** is already on that **meal**, reject with message: `'<dish-name> has already been added'`.
-6. Otherwise add the dish reference to the **meal**.
+6. Otherwise add the dish reference to the **meal** with the chosen **leftovers** value.
 
 ```mermaid
 flowchart TD
@@ -136,8 +136,14 @@ flowchart TD
   I --> K{Dish already on meal?}
   J --> K
   K -->|Yes| R[Reject: already added]
-  K -->|No| L[Add dish to meal]
+  K -->|No| L[Add dish to meal with leftovers flag]
 ```
+
+### Update leftovers on a scheduled meal
+
+1. User selects an existing **dish** row on a scheduled **meal**.
+2. User toggles **leftovers** on or off.
+3. System updates only that meal–dish link (**dish** name and **mealtime** are not changed in this flow).
 
 ### Remove dish from meal
 
@@ -148,6 +154,7 @@ flowchart TD
 ### View schedule
 
 1. System presents **days** with **meals**, ordered by date then **mealtime**.
+2. Dishes with **leftovers** show a clear visual indicator (e.g. a **Leftovers** badge).
 
 ---
 
@@ -156,12 +163,12 @@ flowchart TD
 ### Create menu
 
 1. User provides a **menu** name and day count *N* (e.g. 5).
-2. User adds **meals** to each of the *N* **menu days** (each **menu day** needs at least one **meal**).
+2. User adds **meals** to each of the *N* **menu days** (each **menu day** needs at least one **meal**). When adding a **dish** to a meal, user may mark **leftovers** (default off).
 3. User saves when every **menu day** has at least one **meal**.
 
 ### Update menu
 
-1. User may rename the menu, change *N*, add/remove/reorder **menu days** and **meals**.
+1. User may rename the menu, change *N*, add/remove/reorder **menu days** and **meals**, and toggle **leftovers** on any dish on any meal.
 2. Invariants: at least one **menu day**; each **menu day** has at least one **meal**.
 3. If this **menu** was previously **applied** to a **schedule**, changing the **menu** does **not** change the **schedule**.
 
@@ -170,7 +177,7 @@ flowchart TD
 1. User selects a **menu** and a start date.
 2. System computes the calendar range: start date through start + *N* − 1 days.
 3. System checks for existing **scheduled** **meals** in that range.
-4. If none: delete any **days** in range (if implementation stores empty days—typically only days with meals exist), then copy each **menu day**’s **meals** to the corresponding calendar **day** (dish references only).
+4. If none: delete any **days** in range (if implementation stores empty days—typically only days with meals exist), then copy each **menu day**’s **meals** to the corresponding calendar **day** (dish references and **leftovers** flags on each link).
 5. If some exist: user chooses **overwrite** (existing **meals** in range are removed/replaced per domain rule: meals in apply range deleted, then menu copied) or **cancel**.
 
 Domain rule: applying a **menu** deletes existing **scheduled** **meals** within the apply range when the user proceeds with overwrite.
@@ -204,17 +211,18 @@ flowchart TD
 
 1. User selects a **shopping list** and a date range (inclusive bounds as product defines).
 2. System collects every **dish** scheduled in that range (a **dish** may appear multiple times across **meals**).
-3. For each occurrence, expand **recipe items**:
+3. For each occurrence, if **leftovers** is **true** for that meal–dish link, **skip** it (no lines from that occurrence).
+4. For each remaining occurrence, expand **recipe items**:
    - **Shopping list item** name ← **ingredient** name.
    - **Quantity** ← **recipe item** **quantity**, or `1` if missing.
    - **Unit** ← **recipe item** **unit**, or unset if missing.
-4. Consolidate like-for-like lines (same name, same **unit**): sum **quantities**.
-5. After import, later **schedule** changes in that range do **not** update this list (snapshot semantics).
+5. Consolidate like-for-like lines (same name, same **unit**): sum **quantities**.
+6. After import, later **schedule** changes in that range do **not** update this list (snapshot semantics).
 
 ```mermaid
 flowchart TD
-  I[Import: date range] --> G[Gather scheduled dishes in range]
-  G --> E[For each dish occurrence expand recipe items]
+  I[Import: date range] --> G[Gather scheduled dish occurrences in range]
+  G --> E[Expand recipe items for non-leftovers occurrences only]
   E --> M[Map to list lines + merge same name+unit]
   M --> D[Persist items; no link back to schedule]
 ```

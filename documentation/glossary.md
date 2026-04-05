@@ -36,9 +36,13 @@ A household-scoped food item used on **recipe** lines (for example “red onion�
 
 A pending invite to join a **household**, identified by email. The **owner** sends it; acceptance requires authentication, after which the person is added as a **member** with role member.
 
+### Leftovers (flag)
+
+A boolean on each **dish** reference within a **meal** on the **schedule** or on a **menu** (`leftovers=true` means “this serving is from leftovers / not a separate cook”). When **importing** scheduled meals into a **shopping list**, occurrences with **`leftovers=true`** do not contribute **recipe** lines. Default **`false`**. Copied from **menu** to **schedule** when **apply menu** runs.
+
 ### Meal
 
-A grouping of one or more **dishes** at a single **mealtime**. Not tied to a clock time—only to a named slot such as breakfast or dinner. The same **dish** cannot appear twice in one meal. **Meals** on the **schedule** sit under a **day**; **meals** on a **menu** sit under a **menu day**. In both cases, dishes are references to repertoire dishes, not embedded copies.
+A grouping of one or more **dishes** at a single **mealtime**. Not tied to a clock time—only to a named slot such as breakfast or dinner. The same **dish** cannot appear twice in one meal. **Meals** on the **schedule** sit under a **day**; **meals** on a **menu** sit under a **menu day**. In both cases, dishes are references to repertoire dishes, not embedded copies; each reference may carry the **leftovers** flag.
 
 ### MealTime
 
@@ -98,7 +102,7 @@ A household-owned list of things to buy, made of **shopping list items**. Can be
 
 ### Shopping list import
 
-Copying **recipe items** from dishes scheduled in a date range into **shopping list items** (name from **ingredient**, quantity and unit from the line, with consolidation rules). After import, changes to the **schedule** in that range do not alter the list.
+Copying **recipe items** from dishes scheduled in a date range into **shopping list items** (name from **ingredient**, quantity and unit from the line, with consolidation rules). **Scheduled occurrences** marked **leftovers** are skipped. After import, changes to the **schedule** in that range do not alter the list.
 
 ### Shopping list item
 

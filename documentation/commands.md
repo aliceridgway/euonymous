@@ -155,9 +155,19 @@ Write-side intentions the application handles (mutations). They map to the flows
 | --- | --- |
 | **Intent** | Plan a **dish** on a calendar date at a **mealtime** (create **day** / **meal** / **dish** as needed). |
 | **Actor** | Household member. |
-| **Payload** | `household_id`, calendar `date`, `mealtime`, `dish_name`. |
-| **Effects** | Find or create **dish** by name; find or create **day**; find or create **meal** for mealtime; add dish to meal if not already present. |
+| **Payload** | `household_id`, calendar `date`, `mealtime`, `dish_name`, optional **`leftovers`** (default `false`). |
+| **Effects** | Find or create **dish** by name; find or create **day**; find or create **meal** for mealtime; add dish to meal if not already present; set **leftovers** on the new meal–dish link. |
 | **Rejects** | Dish already on that **meal** — message `'<dish-name> has already been added'`. |
+
+### `UpdateScheduledMealDishLeftovers`
+
+| | |
+| --- | --- |
+| **Intent** | Toggle **leftovers** on an existing **scheduled** meal–dish link (dish name and mealtime unchanged). |
+| **Actor** | Household member. |
+| **Payload** | Identifies the link (e.g. `scheduled_meal_dish_id`, or `meal_id` + `dish_id` in household scope), `leftovers` (boolean). |
+| **Effects** | Update **leftovers** on the junction row. |
+| **Rejects** | Link not in household; unknown ids. |
 
 ### `RemoveDishFromScheduledMeal`
 
@@ -179,17 +189,17 @@ Write-side intentions the application handles (mutations). They map to the flows
 | --- | --- |
 | **Intent** | Create a **menu** with *N* **menu days** and at least one **meal** per day. |
 | **Actor** | Household member. |
-| **Payload** | `household_id`, `name`, `day_count` (*N*), initial structure: ordered list of menu days, each with one or more **meals** (each meal: `mealtime`, ordered `dish_id` list, no duplicate dish per meal). |
-| **Effects** | Persist **menu**, **menu days**, **meals** with dish references. |
+| **Payload** | `household_id`, `name`, `day_count` (*N*), initial structure: ordered list of menu days, each with one or more **meals** (each meal: `mealtime`, ordered dish entries with `dish_id` and optional **`leftovers`** per dish, default `false`; no duplicate dish per meal). |
+| **Effects** | Persist **menu**, **menu days**, **meals** with dish references and **leftovers** on each meal–dish link. |
 | **Rejects** | Any menu day without a meal; duplicate mealtime on same menu day; duplicate dish in same meal; dish not in household. |
 
 ### `UpdateMenu`
 
 | | |
 | --- | --- |
-| **Intent** | Rename menu, change *N*, add/remove/reorder **menu days** and **meals**. |
+| **Intent** | Rename menu, change *N*, add/remove/reorder **menu days** and **meals**; toggle **`leftovers`** per menu meal–dish link. |
 | **Actor** | Household member. |
-| **Payload** | `menu_id`, updated name/day_count/structure (same invariants as create). |
+| **Payload** | `menu_id`, updated name/day_count/structure (same invariants as create, including **`leftovers`** per dish where the API exposes it). |
 | **Effects** | Replace or patch per implementation; **schedule** is unchanged even if this menu was applied before. |
 | **Rejects** | Same as `CreateMenu` invariants; menu not in household. |
 
@@ -200,7 +210,7 @@ Write-side intentions the application handles (mutations). They map to the flows
 | **Intent** | Copy **menu** blueprint onto concrete dates. |
 | **Actor** | Household member. |
 | **Payload** | `menu_id`, `start_date`, `overwrite_existing` (boolean; `false` may mean “abort if conflict” depending on API design). |
-| **Effects** | Range: `start_date` .. `start_date + day_count - 1`. If existing **scheduled** **meals** in range and `overwrite_existing` is false: reject or return conflict without write. If overwriting or empty range: delete **meals** in range per domain rule, then copy each **menu day** *i* to calendar day *start_date + i* with the same meal structure (dish references). |
+| **Effects** | Range: `start_date` .. `start_date + day_count - 1`. If existing **scheduled** **meals** in range and `overwrite_existing` is false: reject or return conflict without write. If overwriting or empty range: delete **meals** in range per domain rule, then copy each **menu day** *i* to calendar day *start_date + i* with the same meal structure (dish references and **`leftovers`** on each link). |
 | **Rejects** | Conflict when not overwriting; invalid range; menu not in household. |
 
 ---
@@ -263,7 +273,7 @@ Write-side intentions the application handles (mutations). They map to the flows
 | **Intent** | Snapshot **recipe items** from scheduled **dishes** in a date range onto a list. |
 | **Actor** | Household member. |
 | **Payload** | `shopping_list_id`, `range_start`, `range_end` (inclusive per product definition). |
-| **Effects** | For each scheduled **dish** occurrence in range, expand **recipe items** into **shopping list items** (ingredient name, quantity or **1**, unit optional); consolidate same name+**unit** by summing **quantities**. No durable link to **schedule** after import. |
+| **Effects** | For each scheduled **dish** occurrence in range, if **`leftovers`** is **true** for that link, **skip** it. Otherwise expand **recipe items** into **shopping list items** (ingredient name, quantity or **1**, unit optional); consolidate same name+**unit** by summing **quantities**. No durable link to **schedule** after import. |
 | **Rejects** | List not in household; invalid date range. |
 
 ---
@@ -273,9 +283,10 @@ Write-side intentions the application handles (mutations). They map to the flows
 | Command | Typical coordination |
 | --- | --- |
 | `ScheduleMeal` | May call `CreateDish` internally or share a domain service. |
+| `UpdateScheduledMealDishLeftovers` | Updates only the meal–dish junction on the **schedule**. |
 | `RemoveDish` | Touches **menu** and **schedule** aggregates before **dish** soft-delete. |
-| `ApplyMenuToSchedule` | **Schedule** bulk replace for the date window + read **menu**. |
-| `ImportScheduledMealsToShoppingList` | Read **schedule** + **dish**/**recipe**; write **shopping list**. |
+| `ApplyMenuToSchedule` | **Schedule** bulk replace for the date window + read **menu** (copy **leftovers** flags). |
+| `ImportScheduledMealsToShoppingList` | Read **schedule** + **dish**/**recipe**; write **shopping list** (omit **leftovers** occurrences). |
 
 See `documentation/aggregate-boundaries.md` for consistency boundaries.
 
@@ -299,6 +310,7 @@ See `documentation/aggregate-boundaries.md` for consistency boundaries.
 | `SetRecipeUrl` | Repertoire |
 | `RemoveDish` | Repertoire + menu + schedule |
 | `ScheduleMeal` | Schedule (+ dish) |
+| `UpdateScheduledMealDishLeftovers` | Schedule |
 | `RemoveDishFromScheduledMeal` | Schedule |
 | `CreateMenu` | Menu |
 | `UpdateMenu` | Menu |

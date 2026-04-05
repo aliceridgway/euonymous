@@ -4,6 +4,16 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-05 (Scope change — leftovers plan and domain docs)
+
+| Field | Details |
+| --- | --- |
+| **Files** | `documentation/scope-changes/1-leftovers/plan.md`, `documentation/domain-definition.md`, `documentation/commands.md`, `documentation/glossary.md`, `documentation/workflows.md` |
+| **Prompt** | Create an implementation plan from `scope-changes/1-leftovers/brief.md` and write to `plan.md`; update commands, domain-definition, glossary, and workflows to include leftovers. |
+| **Summary** | Added **plan.md** (data model on `ScheduledMealDish` / `MenuMealDish`, API, import skip rule, frontend, tests, checklist). Domain: **leftovers** on meal–dish links, map notes, shopping import exclusion, apply-menu copy, user stories. Commands: `ScheduleMeal`, `UpdateScheduledMealDishLeftovers`, menu/import/apply updates. Glossary: **Leftovers (flag)** and related cross-refs. Workflows: add/edit schedule, menu, apply, import, schedule badge. |
+
+---
+
 ## 2026-04-05 (Design change — schedule date formatting plan)
 
 | Field | Details |
