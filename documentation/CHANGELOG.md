@@ -4,6 +4,36 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-05 (Bug fix implemented — applying menus / schedule default range)
+
+| Field | Details |
+| --- | --- |
+| **Files** | `documentation/bugs/phase-7/applying-menus.md` |
+| **Prompt** | Implement the fix |
+| **Summary** | Bug doc **Status**: schedule default range fix shipped in SPA (`SchedulePage` forward-looking week, local date helpers); optional-hardening note updated. |
+
+---
+
+## 2026-04-05 (Bug fix plan — applying menus)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/bugs/phase-7/applying-menus.md` |
+| **Prompt** | Write a plan to fix the bug and write results to the 'Fix Plan' section. |
+| **Summary** | Added **Fix Plan**: default Schedule range forward-looking (today…today+6), align add-meal default date; optional apply→schedule query params and local-date helper; MenusPage multi-day as follow-up; verification and changelog note on implementation. |
+
+---
+
+## 2026-04-05 (Bug investigation — applying menus)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/bugs/phase-7/applying-menus.md` |
+| **Prompt** | Please investigate this bug and write a summary to the `## Investigation` section of the attached file. |
+| **Summary** | Documented root cause: schedule page default date range is backward-looking (7 days through today) while menu apply writes forward from start date, so only the first applied day appears; noted backend apply is correct, menus list creates one day only, and apply uses persisted menu. |
+
+---
+
 ## 2026-04-05 (Phase 7 implementation summary)
 
 | Field | Details |

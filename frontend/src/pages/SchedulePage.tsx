@@ -9,10 +9,19 @@ import { apiFetch } from '../api/client'
 import type { ScheduleDay } from '../api/types'
 import { errorMessageFromResponse } from '../lib/apiError'
 
-function addDays(isoDate: string, days: number): string {
-  const d = new Date(isoDate + 'T12:00:00Z')
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
+/** Local calendar date as YYYY-MM-DD (matches `<input type="date">`). */
+function localIsoDate(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function addLocalDays(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  const base = new Date(y, m - 1, d)
+  base.setDate(base.getDate() + days)
+  return localIsoDate(base)
 }
 
 const addMealSchema = z.object({
@@ -25,11 +34,12 @@ export default function SchedulePage() {
   const { householdId } = useParams<{ householdId: string }>()
   const queryClient = useQueryClient()
 
-  const end = new Date().toISOString().slice(0, 10)
-  const start = addDays(end, -6)
+  const today = localIsoDate(new Date())
+  const defaultRangeStart = today
+  const defaultRangeEnd = addLocalDays(today, 6)
 
-  const [rangeStart, setRangeStart] = useState(start)
-  const [rangeEnd, setRangeEnd] = useState(end)
+  const [rangeStart, setRangeStart] = useState(defaultRangeStart)
+  const [rangeEnd, setRangeEnd] = useState(defaultRangeEnd)
 
   const scheduleQuery = useQuery({
     queryKey: ['schedule', householdId, rangeStart, rangeEnd],
@@ -87,7 +97,7 @@ export default function SchedulePage() {
   const form = useForm<z.infer<typeof addMealSchema>>({
     resolver: zodResolver(addMealSchema),
     defaultValues: {
-      date: end,
+      date: defaultRangeStart,
       mealtime: 'Dinner',
       dish_name: '',
     },
