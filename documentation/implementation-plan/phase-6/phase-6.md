@@ -177,7 +177,7 @@ Suggested routes (household-scoped, prefix `/api/v1/`):
 
 ## 9. Handoff to Phase 7
 
-**Phase 7 (Frontend product slices):** Build shopping list **editor** with merge feedback, **import from date range** action, and list create/delete — consuming this API. No backend requirement beyond stable contracts and error codes.
+**Phase 7 (Frontend product slices):** Build shopping list **editor** with merge feedback, **import from date range** action, and list create/delete — consuming this API. Phase 7 also adds **`drf-spectacular`** and **OpenAPI codegen** for the SPA (see [`documentation/implementation-plan/phase-7/phase-7.md`](../phase-7/phase-7.md)); shopping list endpoints should be **accurately reflected** in the exported schema (`@extend_schema` where defaults are unclear).
 
 ---
 

@@ -164,8 +164,7 @@ Work can start earlier in parallel; this phase completes the product UX.
 | Menu UI | Builder with N days; apply flow with overwrite modal. |
 | Shopping lists | Editor with merge feedback; import from date range. |
 | Invitations | Owner invite form; deep link handling for accept. |
-
-Use shared Zod schemas or generated types from OpenAPI if you add `drf-spectacular` (optional).
+| OpenAPI | **`drf-spectacular`** on Django; **OpenAPI codegen** in the SPA (TypeScript types, optional Zod) — see [`documentation/implementation-plan/phase-7/phase-7.md`](documentation/implementation-plan/phase-7/phase-7.md) §2.4. |
 
 ---
 
@@ -230,7 +229,6 @@ When commands or rules change in code, update `documentation/commands.md` or `do
 
 - Inventory, recipe suggestions, nutrition, budgeting (`domain-definition.md` out of scope).
 - Real-time collaboration and optimistic locking (add if multi-tab editing becomes a problem).
-- Full OpenAPI client generation (optional enhancement).
 - Mobile apps (web-first).
 
 This plan is a sequence guide, not a fixed estimate: phases can be split into smaller PRs per aggregate or per use case as long as vertical slices stay deployable and tested.

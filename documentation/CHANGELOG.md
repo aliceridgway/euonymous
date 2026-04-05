@@ -4,6 +4,36 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-05 (Phase 7 implementation summary)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-7/summary.md` |
+| **Prompt** | Implement `documentation/implementation-plan/phase-7/phase-7.md`. On completion, write a summary to `documentation/implementation-plan/phase-7/summary.md` |
+| **Summary** | New Phase 7 implementation summary: backend drf-spectacular + `openapi_schema` serializers + `extend_schema` on v1 API views; schema smoke test; committed `frontend/openapi.json` + `openapi-typescript` / `npm run codegen:api`; SPA routes and pages (auth, households hub, schedule, repertoire, menus apply/overwrite, shopping import); `AGENTS.md` OpenAPI/runbook updates. |
+
+---
+
+## 2026-04-05 (Phase 7 scope — OpenAPI)
+
+| Field | Details |
+| --- | --- |
+| **Files** | `documentation/implementation-plan/phase-7/phase-7.md`, `documentation/implementation-plan.md`, `documentation/implementation-plan/phase-6/phase-6.md`, `documentation/implementation-plan/phase-6/summary.md` |
+| **Prompt** | Can we change the scope of Phase 7 to include drf-spectacular / OpenAPI codegen? |
+| **Summary** | Phase 7 now **includes** drf-spectacular + SPA OpenAPI codegen: goal/exit criteria (items 10–11), new §2.4 backend+frontend pipeline and renumbered §2.5 household switcher; removed from “out of scope”; implementation order starts with schema+codegen; verification adds schema/codegen checks; parent plan Phase 7 table gains OpenAPI row and deferral bullet for OpenAPI removed; Phase 6 handoff and Phase 6 summary note Phase 7 schema work. |
+
+---
+
+## 2026-04-05 (Phase 7 plan)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-7/phase-7.md` |
+| **Prompt** | Please write an implementation plan for Phase 7. Write the result to `documentation/implementation-plan/phase-7/phase-7.md` |
+| **Summary** | New Phase 7 doc: frontend product slices against Phases 1–6 APIs — app shell (routing, household context, primary/switcher), auth/register optional, repertoire/schedule/menus/shopping-list UIs with domain-aligned flows (remove-dish confirmation, menu apply overwrite, schedule duplicate message, shopping merge/import snapshot copy), owner invite + leave/primary prompts; foundations (TanStack Query keys, RHF+Zod, mutation invalidation); out of scope (Phase 8, OpenAPI optional); implementation order and verification checklist; handoff to Phase 8. |
+
+---
+
 ## 2026-04-05 (Phase 6 implementation summary)
 
 | Field | Details |

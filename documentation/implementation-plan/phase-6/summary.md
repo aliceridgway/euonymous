@@ -55,7 +55,7 @@ Phase 6 adds household **shopping lists**: a **`ShoppingList`** root per househo
 
 Phase 6 plan items (persistence + cascade, merge on add/update/import, schedule snapshot import via **`ScheduleRepositoryPort`** + recipe expansion, API, factories + tests, **`AGENTS.md`**) are **implemented**.
 
-**Explicitly still out of scope** (per plan): rich shopping UI (Phase 7), import from menus directly, inventory/pricing, OpenAPI, undo import.
+**Explicitly still out of scope** (per plan): rich shopping UI (Phase 7), import from menus directly, inventory/pricing, undo import. **drf-spectacular / OpenAPI codegen** is **Phase 7** (not Phase 6) — see [`phase-7/phase-7.md`](../phase-7/phase-7.md).
 
 ## References
 

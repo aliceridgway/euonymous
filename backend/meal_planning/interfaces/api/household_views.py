@@ -2,6 +2,7 @@
 
 from uuid import UUID
 
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -15,6 +16,15 @@ from meal_planning.infrastructure.repositories.django_household_repository impor
     DjangoHouseholdRepository,
 )
 from meal_planning.interfaces.api.domain_errors import domain_error_response
+from meal_planning.interfaces.api.openapi_schema import (
+    AcceptInvitationResponseSerializer,
+    DomainErrorSerializer,
+    HouseholdDetailResponseSerializer,
+    HouseholdRowSerializer,
+    IdResponseSerializer,
+    InvitationCreatedSerializer,
+    LeaveHouseholdResponseSerializer,
+)
 from meal_planning.interfaces.api.serializers import (
     AcceptInvitationSerializer,
     CreateHouseholdSerializer,
@@ -27,6 +37,15 @@ def _repo() -> DjangoHouseholdRepository:
     return DjangoHouseholdRepository()
 
 
+@extend_schema(
+    responses={200: HouseholdRowSerializer(many=True)},
+    methods=["GET"],
+)
+@extend_schema(
+    request=CreateHouseholdSerializer,
+    responses={201: IdResponseSerializer},
+    methods=["POST"],
+)
 class HouseholdListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -58,6 +77,7 @@ class HouseholdListCreateView(APIView):
         return Response({"id": str(hid)}, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(responses={200: HouseholdDetailResponseSerializer})
 class HouseholdDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -88,6 +108,14 @@ class HouseholdDetailView(APIView):
         )
 
 
+@extend_schema(
+    request=InviteMemberSerializer,
+    responses={
+        201: InvitationCreatedSerializer,
+        404: DomainErrorSerializer,
+        409: DomainErrorSerializer,
+    },
+)
 class HouseholdInviteView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -113,6 +141,14 @@ class HouseholdInviteView(APIView):
         )
 
 
+@extend_schema(
+    request=LeaveHouseholdSerializer,
+    responses={
+        200: LeaveHouseholdResponseSerializer,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+)
 class HouseholdLeaveView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -146,6 +182,15 @@ class HouseholdLeaveView(APIView):
         )
 
 
+@extend_schema(
+    request=AcceptInvitationSerializer,
+    responses={
+        200: AcceptInvitationResponseSerializer,
+        400: DomainErrorSerializer,
+        403: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+)
 class AcceptInvitationView(APIView):
     permission_classes = [IsAuthenticated]
 

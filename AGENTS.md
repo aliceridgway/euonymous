@@ -49,6 +49,13 @@ For all packages, use the latest stable version.
 - factoryboy
 - ruff for linting and formatting
 - uv for package management
+- **OpenAPI:** `drf-spectacular` — **Swagger UI** at [`/api/docs/`](http://127.0.0.1:8000/api/docs/), **ReDoc** at [`/api/redoc/`](http://127.0.0.1:8000/api/redoc/), raw schema at [`/api/schema/`](http://127.0.0.1:8000/api/schema/) (JSON if the client sends `Accept: application/vnd.oai.openapi+json`). To refresh the committed contract file for the SPA:
+
+```bash
+cd backend && uv run python manage.py spectacular --file ../frontend/openapi.json --format openapi-json
+```
+
+Then from `frontend/`: `npm run codegen:api` regenerates `src/api/generated/schema.d.ts`. **Authorize** in Swagger: click **Authorize**, enter `Bearer <access_token>` (short-lived JWT from login/register response).
 
 ### Frontend
 - React SPA
@@ -57,6 +64,7 @@ For all packages, use the latest stable version.
 - TanStack Query
 - React Hook Form + Zod
 - Tailwind
+- React Router — authenticated shell: `/login`, `/register`, `/households`, `/households/:householdId/{schedule,repertoire,menus,shopping-lists}` (plus dish/menu/list detail routes).
 
 ## How to run (backend)
 
@@ -139,6 +147,8 @@ npm run dev
 The SPA keeps the **access token in memory** (not `localStorage`). The refresh token stays in the **httpOnly** cookie only. API calls use a small `fetch` wrapper: on **401**, the client attempts **one** refresh via the cookie, then retries the original request once.
 
 Production build: `npm run build`.
+
+**OpenAPI types:** After changing DRF serializers or `extend_schema` annotations, re-export `openapi.json` (backend command above) and run `npm run codegen:api`.
 
 ### Docker images (optional smoke)
 

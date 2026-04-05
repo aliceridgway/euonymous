@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from django.db import transaction
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -26,6 +27,12 @@ from meal_planning.infrastructure.repositories.django_schedule_repository import
     DjangoScheduleRepository,
 )
 from meal_planning.interfaces.api.domain_errors import domain_error_response
+from meal_planning.interfaces.api.openapi_schema import (
+    DomainErrorSerializer,
+    IdResponseSerializer,
+    MenuDetailResponseSerializer,
+    MenuSummarySerializer,
+)
 from meal_planning.interfaces.api.serializers import (
     ApplyMenuSerializer,
     CreateMenuSerializer,
@@ -94,6 +101,19 @@ def _menu_detail_payload(detail):
     }
 
 
+@extend_schema(
+    responses={200: MenuSummarySerializer(many=True)},
+    methods=["GET"],
+)
+@extend_schema(
+    request=CreateMenuSerializer,
+    responses={
+        201: IdResponseSerializer,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+    methods=["POST"],
+)
 class MenuListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -143,6 +163,22 @@ class MenuListCreateView(APIView):
         return Response({"id": str(mid)}, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(
+    responses={
+        200: MenuDetailResponseSerializer,
+        404: DomainErrorSerializer,
+    },
+    methods=["GET"],
+)
+@extend_schema(
+    request=UpdateMenuSerializer,
+    responses={
+        200: MenuDetailResponseSerializer,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+    methods=["PATCH"],
+)
 class MenuDetailUpdateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -207,6 +243,15 @@ class MenuDetailUpdateView(APIView):
         return Response(_menu_detail_payload(detail))
 
 
+@extend_schema(
+    request=ApplyMenuSerializer,
+    responses={
+        204: None,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+        409: DomainErrorSerializer,
+    },
+)
 class MenuApplyView(APIView):
     permission_classes = [IsAuthenticated]
 

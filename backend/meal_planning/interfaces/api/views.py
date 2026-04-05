@@ -1,11 +1,13 @@
 """Auth and current-user API views (JWT access in body, refresh in httpOnly cookie)."""
 
 from django.conf import settings
-from rest_framework import status
+from drf_spectacular.utils import extend_schema
+from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
@@ -19,12 +21,29 @@ from meal_planning.interfaces.api.cookies import (
     set_refresh_cookie,
 )
 from meal_planning.interfaces.api.domain_errors import domain_error_response
+from meal_planning.interfaces.api.openapi_schema import (
+    AccessTokenResponseSerializer,
+    DomainErrorSerializer,
+    MeResponseSerializer,
+)
 from meal_planning.interfaces.api.serializers import (
     MePatchSerializer,
     RegisterSerializer,
 )
 
 
+class RefreshCookieRequestSerializer(serializers.Serializer):
+    """Browser clients send `{}`; refresh is read from the httpOnly cookie."""
+
+
+@extend_schema(
+    request=TokenObtainPairSerializer,
+    responses={200: AccessTokenResponseSerializer},
+    auth=[],
+    description=(
+        "Return access in JSON; set rotating refresh token in httpOnly cookie only."
+    ),
+)
 class CookieTokenObtainPairView(TokenObtainPairView):
     """Return access in JSON; set rotating refresh token in httpOnly cookie only."""
 
@@ -40,6 +59,14 @@ class CookieTokenObtainPairView(TokenObtainPairView):
         return response
 
 
+@extend_schema(
+    request=RefreshCookieRequestSerializer,
+    responses={200: AccessTokenResponseSerializer},
+    auth=[],
+    description=(
+        "Read refresh from cookie; return access; rotate refresh cookie when enabled."
+    ),
+)
 class CookieTokenRefreshView(TokenRefreshView):
     """Read refresh from cookie; return access; rotate refresh cookie when enabled."""
 
@@ -62,6 +89,11 @@ class CookieTokenRefreshView(TokenRefreshView):
         return out
 
 
+@extend_schema(
+    request=RegisterSerializer,
+    responses={201: AccessTokenResponseSerializer},
+    auth=[],
+)
 class RegisterView(APIView):
     permission_classes = [AllowAny]
 
@@ -78,6 +110,11 @@ class RegisterView(APIView):
         return response
 
 
+@extend_schema(
+    request=None,
+    responses={204: None},
+    auth=[],
+)
 class LogoutView(APIView):
     permission_classes = [AllowAny]
 
@@ -94,6 +131,20 @@ class LogoutView(APIView):
         return response
 
 
+@extend_schema(
+    responses={200: MeResponseSerializer},
+    methods=["GET"],
+)
+@extend_schema(
+    request=MePatchSerializer,
+    responses={
+        200: MeResponseSerializer,
+        400: DomainErrorSerializer,
+        403: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+    methods=["PATCH"],
+)
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 

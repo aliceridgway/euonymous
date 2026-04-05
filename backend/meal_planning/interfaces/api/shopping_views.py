@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from django.db import transaction
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -24,6 +25,12 @@ from meal_planning.infrastructure.repositories.django_shopping_list_repository i
     DjangoShoppingListRepository,
 )
 from meal_planning.interfaces.api.domain_errors import domain_error_response
+from meal_planning.interfaces.api.openapi_schema import (
+    DomainErrorSerializer,
+    IdResponseSerializer,
+    ShoppingListDetailResponseSerializer,
+    ShoppingListSummarySerializer,
+)
 from meal_planning.interfaces.api.serializers import (
     AddShoppingListItemSerializer,
     CreateShoppingListSerializer,
@@ -83,6 +90,19 @@ def _list_detail_payload(d):
     }
 
 
+@extend_schema(
+    responses={200: ShoppingListSummarySerializer(many=True)},
+    methods=["GET"],
+)
+@extend_schema(
+    request=CreateShoppingListSerializer,
+    responses={
+        201: IdResponseSerializer,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+    methods=["POST"],
+)
 class ShoppingListListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -117,6 +137,29 @@ class ShoppingListListCreateView(APIView):
         return Response({"id": str(lid)}, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(
+    responses={
+        200: ShoppingListDetailResponseSerializer,
+        404: DomainErrorSerializer,
+    },
+    methods=["GET"],
+)
+@extend_schema(
+    request=PatchShoppingListSerializer,
+    responses={
+        204: None,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+    methods=["PATCH"],
+)
+@extend_schema(
+    responses={
+        204: None,
+        404: DomainErrorSerializer,
+    },
+    methods=["DELETE"],
+)
 class ShoppingListDetailPatchDeleteView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -179,6 +222,14 @@ class ShoppingListDetailPatchDeleteView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema(
+    request=AddShoppingListItemSerializer,
+    responses={
+        204: None,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+)
 class ShoppingListItemCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -208,6 +259,22 @@ class ShoppingListItemCreateView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema(
+    request=UpdateShoppingListItemSerializer,
+    responses={
+        204: None,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+    methods=["PATCH"],
+)
+@extend_schema(
+    responses={
+        204: None,
+        404: DomainErrorSerializer,
+    },
+    methods=["DELETE"],
+)
 class ShoppingListItemPatchDeleteView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -262,6 +329,14 @@ class ShoppingListItemPatchDeleteView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema(
+    request=ImportScheduleToShoppingListSerializer,
+    responses={
+        204: None,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+)
 class ShoppingListImportScheduleView(APIView):
     permission_classes = [IsAuthenticated]
 

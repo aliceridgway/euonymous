@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 
 import { apiFetch } from '../api/client'
@@ -13,6 +14,7 @@ import {
   type HouseholdDetail,
   type HouseholdRow,
 } from '../schemas/household'
+import { readDomainError } from '../lib/apiError'
 
 const createHouseholdSchema = z.object({
   name: z.string().min(1, 'Name is required').max(200),
@@ -27,6 +29,7 @@ const inviteSchema = z.object({
 type InviteValues = z.infer<typeof inviteSchema>
 
 export function HouseholdsPanel({ me }: { me: MeResponse }) {
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [leaveFor, setLeaveFor] = useState<string | null>(null)
   const [successorId, setSuccessorId] = useState('')
@@ -119,9 +122,7 @@ export function HouseholdsPanel({ me }: { me: MeResponse }) {
       setLeaveFor(null)
       setSuccessorId('')
       if (data.primary_household_selection_required) {
-        window.alert(
-          `Choose a new primary household. Remaining: ${data.remaining_household_ids.join(', ')}`,
-        )
+        navigate('/households?selectPrimary=1', { replace: true })
       }
     },
   })
@@ -277,9 +278,8 @@ function HouseholdRowCard({
         body: JSON.stringify({ email }),
       })
       if (!res.ok) {
-        const j: unknown = await res.json().catch(() => ({}))
-        const d = (j as { detail?: string }).detail
-        throw new Error(typeof d === 'string' ? d : 'Invite failed')
+        const err = await readDomainError(res)
+        throw new Error(err?.detail ?? 'Invite failed')
       }
     },
   })
@@ -312,6 +312,12 @@ function HouseholdRowCard({
           <p className="text-xs text-slate-500 capitalize">{h.role}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link
+            to={`/households/${h.id}/schedule`}
+            className="rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-800 hover:bg-slate-50"
+          >
+            Open
+          </Link>
           {!isPrimary && (
             <button
               type="button"

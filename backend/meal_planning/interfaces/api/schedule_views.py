@@ -3,6 +3,8 @@
 from uuid import UUID
 
 from django.db import transaction
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -22,6 +24,10 @@ from meal_planning.infrastructure.repositories.django_schedule_repository import
     DjangoScheduleRepository,
 )
 from meal_planning.interfaces.api.domain_errors import domain_error_response
+from meal_planning.interfaces.api.openapi_schema import (
+    DomainErrorSerializer,
+    ScheduleRangeResponseSerializer,
+)
 from meal_planning.interfaces.api.serializers import (
     ScheduleDateRangeQuerySerializer,
     ScheduleMealWriteSerializer,
@@ -65,6 +71,26 @@ def _schedule_days_payload(rows):
     ]
 
 
+@extend_schema(
+    parameters=[
+        OpenApiParameter(
+            "start_date",
+            OpenApiTypes.DATE,
+            OpenApiParameter.QUERY,
+            required=True,
+        ),
+        OpenApiParameter(
+            "end_date",
+            OpenApiTypes.DATE,
+            OpenApiParameter.QUERY,
+            required=True,
+        ),
+    ],
+    responses={
+        200: ScheduleRangeResponseSerializer,
+        400: DomainErrorSerializer,
+    },
+)
 class ScheduleRangeView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -89,6 +115,15 @@ class ScheduleRangeView(APIView):
         return Response({"days": _schedule_days_payload(rows)})
 
 
+@extend_schema(
+    request=ScheduleMealWriteSerializer,
+    responses={
+        204: None,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+        409: DomainErrorSerializer,
+    },
+)
 class ScheduleMealCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -119,6 +154,12 @@ class ScheduleMealCreateView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema(
+    responses={
+        204: None,
+        404: DomainErrorSerializer,
+    },
+)
 class ScheduledMealDishRemoveView(APIView):
     permission_classes = [IsAuthenticated]
 

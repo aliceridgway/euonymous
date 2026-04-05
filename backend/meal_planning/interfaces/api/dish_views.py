@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from django.db import transaction
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -25,6 +26,13 @@ from meal_planning.infrastructure.repositories.django_repertoire_repository impo
     DjangoRepertoireRepository,
 )
 from meal_planning.interfaces.api.domain_errors import domain_error_response
+from meal_planning.interfaces.api.openapi_schema import (
+    DishDetailResponseSerializer,
+    DishNameIdSerializer,
+    DomainErrorSerializer,
+    IdResponseSerializer,
+    RecipeItemCreatedSerializer,
+)
 from meal_planning.interfaces.api.serializers import (
     AddRecipeItemSerializer,
     CreateDishSerializer,
@@ -81,6 +89,19 @@ def _dish_detail_payload(detail):
     }
 
 
+@extend_schema(
+    responses={200: DishNameIdSerializer(many=True)},
+    methods=["GET"],
+)
+@extend_schema(
+    request=CreateDishSerializer,
+    responses={
+        201: IdResponseSerializer,
+        400: DomainErrorSerializer,
+        409: DomainErrorSerializer,
+    },
+    methods=["POST"],
+)
 class DishListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -116,6 +137,20 @@ class DishListCreateView(APIView):
         return Response({"id": str(did)}, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(
+    responses={200: DishDetailResponseSerializer},
+    methods=["GET"],
+)
+@extend_schema(
+    request=UpdateDishSerializer,
+    responses={
+        200: DishDetailResponseSerializer,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+        409: DomainErrorSerializer,
+    },
+    methods=["PATCH"],
+)
 class DishDetailUpdateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -165,6 +200,15 @@ class DishDetailUpdateView(APIView):
         return Response(_dish_detail_payload(detail))
 
 
+@extend_schema(
+    request=RemoveDishSerializer,
+    responses={
+        204: None,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+        409: DomainErrorSerializer,
+    },
+)
 class DishRemoveView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -195,6 +239,14 @@ class DishRemoveView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema(
+    request=RecipePatchSerializer,
+    responses={
+        200: DishDetailResponseSerializer,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+)
 class RecipePatchView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -237,6 +289,14 @@ class RecipePatchView(APIView):
         return Response(_dish_detail_payload(detail))
 
 
+@extend_schema(
+    request=AddRecipeItemSerializer,
+    responses={
+        201: RecipeItemCreatedSerializer,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+)
 class RecipeItemCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -265,6 +325,22 @@ class RecipeItemCreateView(APIView):
         return Response({"id": str(rid)}, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(
+    request=UpdateRecipeItemSerializer,
+    responses={
+        204: None,
+        400: DomainErrorSerializer,
+        404: DomainErrorSerializer,
+    },
+    methods=["PATCH"],
+)
+@extend_schema(
+    responses={
+        204: None,
+        404: DomainErrorSerializer,
+    },
+    methods=["DELETE"],
+)
 class RecipeItemUpdateDestroyView(APIView):
     permission_classes = [IsAuthenticated]
 
