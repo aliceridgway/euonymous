@@ -4,6 +4,16 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-05 (Design change — schedule date formatting plan)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/design-changes/schedule-date-formatting.md` |
+| **Prompt** | Write a plan to fulfil the brief and write a summary to the Plan section. |
+| **Summary** | Filled **Plan** with summary, current/target behaviour, implementation steps (local-date parsing, English ordinals, `Intl` + `en-GB`, `SchedulePage` heading only), verification, scope, and optional a11y/tests. |
+
+---
+
 ## 2026-04-05 (Bug fix implemented — applying menus / schedule default range)
 
 | Field | Details |

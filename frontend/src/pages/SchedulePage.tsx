@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { apiFetch } from '../api/client'
 import type { ScheduleDay } from '../api/types'
 import { errorMessageFromResponse } from '../lib/apiError'
+import { formatScheduleDayLabel } from '../lib/formatScheduleDayLabel'
 
 /** Local calendar date as YYYY-MM-DD (matches `<input type="date">`). */
 function localIsoDate(d: Date): string {
@@ -179,7 +180,9 @@ export default function SchedulePage() {
       <div className="flex flex-col gap-6">
         {(scheduleQuery.data?.days ?? []).map((day) => (
           <article key={day.date} className="rounded-lg border border-slate-200 p-4">
-            <h3 className="font-semibold text-slate-900">{day.date}</h3>
+            <h3 className="font-semibold text-slate-900">
+              <time dateTime={day.date}>{formatScheduleDayLabel(day.date)}</time>
+            </h3>
             <ul className="mt-2 flex flex-col gap-3">
               {day.meals.map((meal) => (
                 <li key={meal.id}>
