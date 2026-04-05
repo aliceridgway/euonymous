@@ -42,3 +42,7 @@ class DuplicateDishOnMeal(ConflictError):
 
 class RemoveDishReferencesRequireConfirmation(ConflictError):
     code = "remove_dish_confirmation_required"
+
+
+class ApplyMenuRangeNotEmpty(ConflictError):
+    code = "apply_menu_range_not_empty"

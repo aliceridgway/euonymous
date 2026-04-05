@@ -4,6 +4,36 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-05 (Phase 5 implementation summary)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-5/summary.md` |
+| **Prompt** | write this response to `documentation/implentation-plan/phase-5/summary.md` |
+| **Summary** | New Phase 5 implementation summary: mirrors Phase 4 summary structure; documents ORM (`Menu`, `MenuDay`, `MenuMeal`, `MenuMealDish`), migration `0005_menu`, domain `ApplyMenuRangeNotEmpty`, repertoire `assert_active_dishes_in_household`, schedule range port methods, menu DTOs/port/repo/use cases, `DjangoMenuDishReferencesPort`, API routes/serializers/views, factories and `test_menu_api`, docs/ops, checklist vs plan; links to `../phase-5.md`, Phase 4 summary, and `AGENTS.md`. Path uses **`implementation-plan`** (correct spelling). |
+
+---
+
+## 2026-04-05 (Phase 5 menus — AGENTS)
+
+| Field | Details |
+| --- | --- |
+| **File** | `AGENTS.md` (repository root) |
+| **Prompt** | Implement `@documentation/implementation-plan/phase-5.md` |
+| **Summary** | Documented Phase 5 menu API: `GET/POST .../menus/`, `GET/PATCH .../menus/<id>/`, `POST .../menus/<id>/apply/` (overwrite vs `apply_menu_range_not_empty`); PATCH semantics (`name` / full `days` replace, reorder); `RemoveDish` strips real menu references. |
+
+---
+
+## 2026-04-05 (Phase 5 plan)
+
+| Field | Details |
+| --- | --- |
+| **File** | `documentation/implementation-plan/phase-5.md` |
+| **Prompt** | Please create an implementation plan for Phase 5 and write the result to `documentation/implementation-plan/phase-5.md`. |
+| **Summary** | New Phase 5 doc: menu aggregate (`Menu`, `MenuDay`, `MenuMeal`, `MenuMealDish`) mirroring schedule invariants; `CreateMenu`, `UpdateMenu`, `ApplyMenuToSchedule` (overwrite vs conflict); extend schedule repository for range clear + conflict check; real `MenuDishReferencesPort` + `RemoveDish` wiring; cascade strip policy for empty menu meals/days/menus; suggested DRF routes (list/detail/create/patch/apply); testing and factories; handoff to Phase 6; references to parent plan, Phases 3–4, domain/commands/workflows/aggregates, charter, AGENTS, schedule port, and `MenuDishReferencesPort`. |
+
+---
+
 ## 2026-04-04 (Phase 4 implementation summary)
 
 | Field | Details |

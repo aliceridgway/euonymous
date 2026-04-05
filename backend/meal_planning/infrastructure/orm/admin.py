@@ -9,6 +9,10 @@ from meal_planning.infrastructure.orm.models import (
     Ingredient,
     Invitation,
     Member,
+    Menu,
+    MenuDay,
+    MenuMeal,
+    MenuMealDish,
     Recipe,
     RecipeItem,
     ScheduledDay,
@@ -122,5 +126,30 @@ class ScheduledMealAdmin(admin.ModelAdmin):
 
 @admin.register(ScheduledMealDish)
 class ScheduledMealDishAdmin(admin.ModelAdmin):
+    list_display = ("meal", "dish", "position")
+    raw_id_fields = ("meal", "dish")
+
+
+@admin.register(Menu)
+class MenuAdmin(admin.ModelAdmin):
+    list_display = ("name", "household")
+    search_fields = ("name",)
+    raw_id_fields = ("household",)
+
+
+@admin.register(MenuDay)
+class MenuDayAdmin(admin.ModelAdmin):
+    list_display = ("menu", "position")
+    raw_id_fields = ("menu",)
+
+
+@admin.register(MenuMeal)
+class MenuMealAdmin(admin.ModelAdmin):
+    list_display = ("mealtime", "menu_day")
+    raw_id_fields = ("menu_day",)
+
+
+@admin.register(MenuMealDish)
+class MenuMealDishAdmin(admin.ModelAdmin):
     list_display = ("meal", "dish", "position")
     raw_id_fields = ("meal", "dish")

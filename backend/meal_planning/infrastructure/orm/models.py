@@ -304,6 +304,108 @@ class ScheduledMealDish(models.Model):
         return f"{self.dish_id} @ meal {self.meal_id}"
 
 
+class Menu(models.Model):
+    """Household menu blueprint (ordered days, not calendar-bound)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    household = models.ForeignKey(
+        Household,
+        on_delete=models.CASCADE,
+        related_name="menus",
+    )
+    name = models.CharField(max_length=200)
+
+    class Meta:
+        ordering = ["household", "name"]
+        indexes = [
+            models.Index(fields=["household", "name"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.household_id})"
+
+
+class MenuDay(models.Model):
+    """One step in a menu sequence (day 1..N)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    menu = models.ForeignKey(
+        Menu,
+        on_delete=models.CASCADE,
+        related_name="menu_days",
+    )
+    position = models.PositiveIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["menu", "position"],
+                name="unique_menu_day_position_per_menu",
+            ),
+        ]
+        ordering = ["menu", "position"]
+        indexes = [
+            models.Index(fields=["menu", "position"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"day {self.position} @ menu {self.menu_id}"
+
+
+class MenuMeal(models.Model):
+    """Meal slot on a menu day; one row per mealtime (case-insensitive)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    menu_day = models.ForeignKey(
+        MenuDay,
+        on_delete=models.CASCADE,
+        related_name="meals",
+    )
+    mealtime = models.CharField(max_length=200)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                Lower("mealtime"),
+                "menu_day",
+                name="unique_mealtime_ci_per_menu_day",
+            ),
+        ]
+        ordering = ["menu_day", "mealtime"]
+
+    def __str__(self) -> str:
+        return f"{self.mealtime} on menu day {self.menu_day_id}"
+
+
+class MenuMealDish(models.Model):
+    """Dish on a menu meal; same dish at most once per meal."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    meal = models.ForeignKey(
+        MenuMeal,
+        on_delete=models.CASCADE,
+        related_name="meal_dishes",
+    )
+    dish = models.ForeignKey(
+        Dish,
+        on_delete=models.CASCADE,
+        related_name="menu_meal_links",
+    )
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["meal", "dish"],
+                name="unique_dish_per_menu_meal",
+            ),
+        ]
+        ordering = ["meal", "position", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.dish_id} @ menu meal {self.meal_id}"
+
+
 class RecipeItem(models.Model):
     """One line on a recipe: one ingredient, optional quantity and unit."""
 

@@ -46,3 +46,19 @@ class ScheduleRepositoryPort(Protocol):
         household_id: UUID,
         dish_id: UUID,
     ) -> bool: ...
+
+    def scheduled_meals_exist_in_range(
+        self,
+        *,
+        household_id: UUID,
+        start_date: date,
+        end_date: date,
+    ) -> bool: ...
+
+    def clear_schedule_in_range(
+        self,
+        *,
+        household_id: UUID,
+        start_date: date,
+        end_date: date,
+    ) -> None: ...

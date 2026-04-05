@@ -17,6 +17,11 @@ from meal_planning.interfaces.api.household_views import (
     HouseholdLeaveView,
     HouseholdListCreateView,
 )
+from meal_planning.interfaces.api.menu_views import (
+    MenuApplyView,
+    MenuDetailUpdateView,
+    MenuListCreateView,
+)
 from meal_planning.interfaces.api.schedule_views import (
     ScheduledMealDishRemoveView,
     ScheduleMealCreateView,
@@ -105,5 +110,20 @@ urlpatterns = [
         "households/<uuid:household_id>/schedule/",
         ScheduleRangeView.as_view(),
         name="schedule-range",
+    ),
+    path(
+        "households/<uuid:household_id>/menus/<uuid:menu_id>/apply/",
+        MenuApplyView.as_view(),
+        name="menu-apply",
+    ),
+    path(
+        "households/<uuid:household_id>/menus/<uuid:menu_id>/",
+        MenuDetailUpdateView.as_view(),
+        name="menu-detail-update",
+    ),
+    path(
+        "households/<uuid:household_id>/menus/",
+        MenuListCreateView.as_view(),
+        name="menu-list-create",
     ),
 ]

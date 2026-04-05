@@ -261,6 +261,24 @@ class DjangoRepertoireRepository(RepertoireRepositoryPort):
             raise NotFoundError("Recipe not found.")
         return recipe
 
+    def assert_active_dishes_in_household(
+        self,
+        *,
+        household_id: UUID,
+        dish_ids: frozenset[UUID],
+    ) -> None:
+        if not dish_ids:
+            return
+        n = Dish.objects.filter(
+            pk__in=dish_ids,
+            household_id=household_id,
+            deleted_at__isnull=True,
+        ).count()
+        if n != len(dish_ids):
+            raise ValidationError(
+                "One or more dishes are missing or no longer in your repertoire.",
+            )
+
     def soft_delete_dish(self, *, household_id: UUID, dish_id: UUID) -> None:
         dish = Dish.objects.filter(pk=dish_id, household_id=household_id).first()
         if not dish:

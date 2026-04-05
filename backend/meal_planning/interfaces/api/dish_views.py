@@ -18,11 +18,11 @@ from meal_planning.infrastructure.repositories import (
 from meal_planning.infrastructure.repositories.django_household_repository import (
     DjangoHouseholdRepository,
 )
+from meal_planning.infrastructure.repositories.django_menu_dish_references_port import (
+    DjangoMenuDishReferencesPort,
+)
 from meal_planning.infrastructure.repositories.django_repertoire_repository import (
     DjangoRepertoireRepository,
-)
-from meal_planning.infrastructure.repositories.stub_dish_reference_ports import (
-    NoOpMenuDishReferencesPort,
 )
 from meal_planning.interfaces.api.domain_errors import domain_error_response
 from meal_planning.interfaces.api.serializers import (
@@ -47,8 +47,8 @@ def _schedule_port() -> schedule_dish_refs.DjangoScheduleDishReferencesPort:
     return schedule_dish_refs.DjangoScheduleDishReferencesPort()
 
 
-def _menu_port() -> NoOpMenuDishReferencesPort:
-    return NoOpMenuDishReferencesPort()
+def _menu_port() -> DjangoMenuDishReferencesPort:
+    return DjangoMenuDishReferencesPort()
 
 
 def _membership_or_404(request, household_id: UUID):

@@ -86,6 +86,14 @@ class RepertoireRepositoryPort(Protocol):
         url: str | None,
     ) -> None: ...
 
+    def assert_active_dishes_in_household(
+        self,
+        *,
+        household_id: UUID,
+        dish_ids: frozenset[UUID],
+    ) -> None:
+        """Raises ValidationError if any id is missing, inactive, or wrong household."""
+
     def soft_delete_dish(
         self,
         *,

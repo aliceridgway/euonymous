@@ -160,6 +160,32 @@ class DjangoScheduleRepository(ScheduleRepositoryPort):
             meal__day__household_id=household_id,
         ).exists()
 
+    def scheduled_meals_exist_in_range(
+        self,
+        *,
+        household_id: UUID,
+        start_date: date,
+        end_date: date,
+    ) -> bool:
+        return ScheduledMeal.objects.filter(
+            day__household_id=household_id,
+            day__date__gte=start_date,
+            day__date__lte=end_date,
+        ).exists()
+
+    def clear_schedule_in_range(
+        self,
+        *,
+        household_id: UUID,
+        start_date: date,
+        end_date: date,
+    ) -> None:
+        ScheduledDay.objects.filter(
+            household_id=household_id,
+            date__gte=start_date,
+            date__lte=end_date,
+        ).delete()
+
     def _delete_meal_dish_link(self, link: ScheduledMealDish) -> None:
         meal = link.meal
         day = meal.day

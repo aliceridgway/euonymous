@@ -141,3 +141,54 @@ class ScheduleMealWriteSerializer(serializers.Serializer):
     date = serializers.DateField()
     mealtime = serializers.CharField(max_length=200)
     dish_name = serializers.CharField(max_length=200)
+
+
+class MenuMealWriteNestedSerializer(serializers.Serializer):
+    mealtime = serializers.CharField(max_length=200)
+    dish_ids = serializers.ListField(
+        child=serializers.UUIDField(),
+        min_length=1,
+    )
+
+
+class MenuDayWriteNestedSerializer(serializers.Serializer):
+    meals = MenuMealWriteNestedSerializer(many=True)
+
+    def validate_meals(self, value):
+        if len(value) < 1:
+            raise serializers.ValidationError(
+                "Each menu day must have at least one meal.",
+            )
+        return value
+
+
+class CreateMenuSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=200)
+    days = MenuDayWriteNestedSerializer(many=True)
+
+    def validate_days(self, value):
+        if len(value) < 1:
+            raise serializers.ValidationError("Menu must have at least one day.")
+        return value
+
+
+class UpdateMenuSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=200, required=False)
+    days = MenuDayWriteNestedSerializer(many=True, required=False)
+
+    def validate(self, attrs):
+        data = self.initial_data
+        if not isinstance(data, dict):
+            raise serializers.ValidationError("Invalid payload.")
+        if "name" not in data and "days" not in data:
+            raise serializers.ValidationError("Provide at least one of: name, days.")
+        if "days" in data and not data["days"]:
+            raise serializers.ValidationError(
+                {"days": "Provide at least one day when updating days."},
+            )
+        return attrs
+
+
+class ApplyMenuSerializer(serializers.Serializer):
+    start_date = serializers.DateField()
+    overwrite_existing = serializers.BooleanField()
