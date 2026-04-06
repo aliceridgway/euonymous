@@ -70,7 +70,12 @@ class DjangoScheduleRepository(ScheduleRepositoryPort):
             meals_out: list[ScheduleMealReadDTO] = []
             for meal in day.meals.all():
                 dishes = tuple(
-                    ScheduledDishLineDTO(id=md.dish_id, name=md.dish.name)
+                    ScheduledDishLineDTO(
+                        scheduled_meal_dish_id=md.id,
+                        id=md.dish_id,
+                        name=md.dish.name,
+                        leftovers=md.leftovers,
+                    )
                     for md in meal.meal_dishes.all()
                 )
                 meals_out.append(
@@ -90,6 +95,7 @@ class DjangoScheduleRepository(ScheduleRepositoryPort):
         day_date: date,
         mealtime: str,
         dish_id: UUID,
+        leftovers: bool = False,
     ) -> None:
         dish = Dish.objects.filter(
             pk=dish_id,
@@ -115,7 +121,29 @@ class DjangoScheduleRepository(ScheduleRepositoryPort):
         agg = ScheduledMealDish.objects.filter(meal=meal).aggregate(m=Max("position"))
         pos = agg["m"]
         next_pos = (pos or 0) + 1
-        ScheduledMealDish.objects.create(meal=meal, dish_id=dish_id, position=next_pos)
+        ScheduledMealDish.objects.create(
+            meal=meal,
+            dish_id=dish_id,
+            position=next_pos,
+            leftovers=leftovers,
+        )
+
+    def update_scheduled_meal_dish_leftovers(
+        self,
+        *,
+        household_id: UUID,
+        scheduled_meal_dish_id: UUID,
+        leftovers: bool,
+    ) -> None:
+        link = (
+            ScheduledMealDish.objects.filter(pk=scheduled_meal_dish_id)
+            .select_related("meal__day")
+            .first()
+        )
+        if not link or link.meal.day.household_id != household_id:
+            raise NotFoundError("Scheduled meal dish not found.")
+        link.leftovers = leftovers
+        link.save(update_fields=["leftovers"])
 
     def remove_dish_from_scheduled_meal(
         self,

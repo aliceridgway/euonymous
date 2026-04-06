@@ -8,6 +8,7 @@ from uuid import UUID
 class MenuDishLineDTO:
     id: UUID
     name: str
+    leftovers: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,9 +40,15 @@ class MenuSummaryDTO:
 
 
 @dataclass(frozen=True, slots=True)
+class MenuDishWriteEntryDTO:
+    dish_id: UUID
+    leftovers: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class MenuMealWriteDTO:
     mealtime: str
-    dish_ids: tuple[UUID, ...]
+    dishes: tuple[MenuDishWriteEntryDTO, ...]
 
 
 @dataclass(frozen=True, slots=True)

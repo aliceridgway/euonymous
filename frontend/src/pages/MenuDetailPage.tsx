@@ -6,7 +6,10 @@ import { apiFetch } from '../api/client'
 import type { DishRow, MenuDetailResponse } from '../api/types'
 import { readDomainError, errorMessageFromResponse } from '../lib/apiError'
 
-type MealEdit = { mealtime: string; dish_ids: string[] }
+type MealEdit = {
+  mealtime: string
+  dishes: { dish_id: string; leftovers: boolean }[]
+}
 type DayEdit = { meals: MealEdit[] }
 
 function menuToEdit(m: MenuDetailResponse): { name: string; days: DayEdit[] } {
@@ -16,7 +19,10 @@ function menuToEdit(m: MenuDetailResponse): { name: string; days: DayEdit[] } {
     days: days.map((d) => ({
       meals: d.meals.map((meal) => ({
         mealtime: meal.mealtime,
-        dish_ids: meal.dishes.map((x) => x.id),
+        dishes: meal.dishes.map((x) => ({
+          dish_id: x.id,
+          leftovers: x.leftovers,
+        })),
       })),
     })),
   }
@@ -76,7 +82,10 @@ export default function MenuDetailPage() {
           days: editDays.map((d) => ({
             meals: d.meals.map((m) => ({
               mealtime: m.mealtime.trim(),
-              dish_ids: m.dish_ids,
+              dishes: m.dishes.map((row) => ({
+                dish_id: row.dish_id,
+                leftovers: row.leftovers,
+              })),
             })),
           })),
         }),
@@ -129,12 +138,31 @@ export default function MenuDetailPage() {
   ) {
     setEditDays((prev) => {
       const next = structuredClone(prev) as DayEdit[]
-      const ids = next[dayIndex].meals[mealIndex].dish_ids
-      if (ids.includes(dishId)) {
-        next[dayIndex].meals[mealIndex].dish_ids = ids.filter((x) => x !== dishId)
+      const rows = next[dayIndex].meals[mealIndex].dishes
+      if (rows.some((r) => r.dish_id === dishId)) {
+        next[dayIndex].meals[mealIndex].dishes = rows.filter((r) => r.dish_id !== dishId)
       } else {
-        next[dayIndex].meals[mealIndex].dish_ids = [...ids, dishId]
+        next[dayIndex].meals[mealIndex].dishes = [
+          ...rows,
+          { dish_id: dishId, leftovers: false },
+        ]
       }
+      return next
+    })
+  }
+
+  function setDishLeftoversInMeal(
+    dayIndex: number,
+    mealIndex: number,
+    dishId: string,
+    leftovers: boolean,
+  ) {
+    setEditDays((prev) => {
+      const next = structuredClone(prev) as DayEdit[]
+      const rows = next[dayIndex].meals[mealIndex].dishes
+      next[dayIndex].meals[mealIndex].dishes = rows.map((r) =>
+        r.dish_id === dishId ? { ...r, leftovers } : r,
+      )
       return next
     })
   }
@@ -189,19 +217,35 @@ export default function MenuDetailPage() {
                 />
                 <p className="text-xs text-slate-600">Dishes</p>
                 <ul className="mt-1 max-h-40 overflow-auto">
-                  {dishes.map((d) => (
-                    <li key={d.id} className="flex items-center gap-2 py-0.5">
-                      <input
-                        type="checkbox"
-                        checked={meal.dish_ids.includes(d.id)}
-                        onChange={() => toggleDishInMeal(di, mi, d.id)}
-                        id={`m${di}-${mi}-${d.id}`}
-                      />
-                      <label htmlFor={`m${di}-${mi}-${d.id}`} className="text-sm">
-                        {d.name}
-                      </label>
-                    </li>
-                  ))}
+                  {dishes.map((d) => {
+                    const row = meal.dishes.find((r) => r.dish_id === d.id)
+                    const selected = Boolean(row)
+                    return (
+                      <li key={d.id} className="flex flex-wrap items-center gap-2 py-0.5">
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          onChange={() => toggleDishInMeal(di, mi, d.id)}
+                          id={`m${di}-${mi}-${d.id}`}
+                        />
+                        <label htmlFor={`m${di}-${mi}-${d.id}`} className="text-sm">
+                          {d.name}
+                        </label>
+                        {selected ? (
+                          <label className="flex items-center gap-1 text-xs text-slate-600">
+                            <input
+                              type="checkbox"
+                              checked={row!.leftovers}
+                              onChange={(e) =>
+                                setDishLeftoversInMeal(di, mi, d.id, e.target.checked)
+                              }
+                            />
+                            Leftovers
+                          </label>
+                        ) : null}
+                      </li>
+                    )
+                  })}
                 </ul>
               </div>
             ))}
@@ -210,7 +254,7 @@ export default function MenuDetailPage() {
               onClick={() => {
                 setEditDays((prev) => {
                   const n = structuredClone(prev) as DayEdit[]
-                  n[di].meals.push({ mealtime: 'Lunch', dish_ids: [] })
+                  n[di].meals.push({ mealtime: 'Lunch', dishes: [] })
                   return n
                 })
               }}
@@ -239,7 +283,7 @@ export default function MenuDetailPage() {
         onClick={() => {
           setEditDays((prev) => [
             ...prev,
-            { meals: [{ mealtime: 'Dinner', dish_ids: [] }] },
+            { meals: [{ mealtime: 'Dinner', dishes: [] }] },
           ])
         }}
         className="w-fit text-sm text-blue-600 hover:underline"

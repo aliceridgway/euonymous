@@ -1470,6 +1470,76 @@
                 }
             }
         },
+        "/api/v1/households/{household_id}/schedule/meal-dishes/{scheduled_meal_dish_id}/": {
+            "patch": {
+                "operationId": "v1_households_schedule_meal_dishes_partial_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "household_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "scheduled_meal_dish_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedScheduledMealDishLeftoversPatchRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedScheduledMealDishLeftoversPatchRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedScheduledMealDishLeftoversPatchRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DomainError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/households/{household_id}/schedule/meals/": {
             "post": {
                 "operationId": "v1_households_schedule_meals_create",
@@ -2867,11 +2937,31 @@
                     },
                     "name": {
                         "type": "string"
+                    },
+                    "leftovers": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
                     "id",
+                    "leftovers",
                     "name"
+                ]
+            },
+            "MenuDishEntryWriteRequest": {
+                "type": "object",
+                "properties": {
+                    "dish_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "leftovers": {
+                        "type": "boolean",
+                        "default": false
+                    }
+                },
+                "required": [
+                    "dish_id"
                 ]
             },
             "MenuMealRead": {
@@ -2910,12 +3000,16 @@
                         "items": {
                             "type": "string",
                             "format": "uuid"
-                        },
-                        "minItems": 1
+                        }
+                    },
+                    "dishes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MenuDishEntryWriteRequest"
+                        }
                     }
                 },
                 "required": [
-                    "dish_ids",
                     "mealtime"
                 ]
             },
@@ -2986,6 +3080,14 @@
                         "type": "string",
                         "format": "uri",
                         "nullable": true
+                    }
+                }
+            },
+            "PatchedScheduledMealDishLeftoversPatchRequest": {
+                "type": "object",
+                "properties": {
+                    "leftovers": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -3194,11 +3296,20 @@
                     },
                     "name": {
                         "type": "string"
+                    },
+                    "scheduled_meal_dish_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "leftovers": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
                     "id",
-                    "name"
+                    "leftovers",
+                    "name",
+                    "scheduled_meal_dish_id"
                 ]
             },
             "ScheduleMeal": {
@@ -3240,6 +3351,10 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 200
+                    },
+                    "leftovers": {
+                        "type": "boolean",
+                        "default": false
                     }
                 },
                 "required": [

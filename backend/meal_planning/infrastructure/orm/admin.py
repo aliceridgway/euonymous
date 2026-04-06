@@ -128,7 +128,7 @@ class ScheduledMealAdmin(admin.ModelAdmin):
 
 @admin.register(ScheduledMealDish)
 class ScheduledMealDishAdmin(admin.ModelAdmin):
-    list_display = ("meal", "dish", "position")
+    list_display = ("meal", "dish", "position", "leftovers")
     raw_id_fields = ("meal", "dish")
 
 
@@ -153,7 +153,7 @@ class MenuMealAdmin(admin.ModelAdmin):
 
 @admin.register(MenuMealDish)
 class MenuMealDishAdmin(admin.ModelAdmin):
-    list_display = ("meal", "dish", "position")
+    list_display = ("meal", "dish", "position", "leftovers")
     raw_id_fields = ("meal", "dish")
 
 

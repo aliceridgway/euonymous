@@ -47,6 +47,7 @@ def schedule_meal(
     day_date: date,
     mealtime: str,
     dish_name: str,
+    leftovers: bool = False,
 ) -> None:
     dish_id = repertoire_repo.get_or_create_active_dish_by_name(
         household_id=household_id,
@@ -57,6 +58,21 @@ def schedule_meal(
         day_date=day_date,
         mealtime=mealtime,
         dish_id=dish_id,
+        leftovers=leftovers,
+    )
+
+
+def patch_scheduled_meal_dish_leftovers(
+    schedule_repo: ScheduleRepositoryPort,
+    *,
+    household_id: UUID,
+    scheduled_meal_dish_id: UUID,
+    leftovers: bool,
+) -> None:
+    schedule_repo.update_scheduled_meal_dish_leftovers(
+        household_id=household_id,
+        scheduled_meal_dish_id=scheduled_meal_dish_id,
+        leftovers=leftovers,
     )
 
 

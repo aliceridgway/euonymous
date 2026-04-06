@@ -4,7 +4,7 @@ import pytest
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from meal_planning.infrastructure.orm.models import Menu, MenuDay
+from meal_planning.infrastructure.orm.models import Menu, MenuDay, MenuMealDish
 from tests.factories.household import HouseholdFactory, MemberFactory
 from tests.factories.menu import (
     MenuDayFactory,
@@ -177,6 +177,65 @@ class TestMenuApi:
         assert res.data["name"] == "Listed"
         assert len(res.data["days"]) == 1
         assert res.data["days"][0]["meals"][0]["dishes"][0]["name"] == d.name
+        assert res.data["days"][0]["meals"][0]["dishes"][0]["leftovers"] is False
+
+    def test_create_menu_with_dishes_leftovers(self, api_client):
+        user = UserFactory()
+        hh = HouseholdFactory()
+        MemberFactory(user=user, household=hh)
+        d = DishFactory(household=hh)
+        api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {bearer(api_client, user)}")
+        res = api_client.post(
+            f"/api/v1/households/{hh.id}/menus/",
+            {
+                "name": "Lefty",
+                "days": [
+                    {
+                        "meals": [
+                            {
+                                "mealtime": "Dinner",
+                                "dishes": [
+                                    {"dish_id": str(d.id), "leftovers": True},
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+            format="json",
+        )
+        assert res.status_code == status.HTTP_201_CREATED
+        mid = res.data["id"]
+        row = MenuMealDish.objects.get(dish=d)
+        assert row.leftovers is True
+        res = api_client.get(f"/api/v1/households/{hh.id}/menus/{mid}/")
+        assert res.data["days"][0]["meals"][0]["dishes"][0]["leftovers"] is True
+
+    def test_create_menu_rejects_dish_ids_and_dishes_together(self, api_client):
+        user = UserFactory()
+        hh = HouseholdFactory()
+        MemberFactory(user=user, household=hh)
+        d = DishFactory(household=hh)
+        api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {bearer(api_client, user)}")
+        res = api_client.post(
+            f"/api/v1/households/{hh.id}/menus/",
+            {
+                "name": "Bad",
+                "days": [
+                    {
+                        "meals": [
+                            {
+                                "mealtime": "Dinner",
+                                "dish_ids": [str(d.id)],
+                                "dishes": [{"dish_id": str(d.id)}],
+                            },
+                        ],
+                    },
+                ],
+            },
+            format="json",
+        )
+        assert res.status_code == status.HTTP_400_BAD_REQUEST
 
     def test_patch_rename(self, api_client):
         user = UserFactory()
@@ -232,6 +291,45 @@ class TestMenuApi:
         assert res.data["days"][0]["date"] == "2026-06-01"
         names = [x["name"] for x in res.data["days"][0]["meals"][0]["dishes"]]
         assert names == [d.name]
+        assert res.data["days"][0]["meals"][0]["dishes"][0]["leftovers"] is False
+
+    def test_apply_menu_copies_leftovers_to_schedule(self, api_client):
+        user = UserFactory()
+        hh = HouseholdFactory()
+        MemberFactory(user=user, household=hh)
+        d = DishFactory(household=hh, name="Chili")
+        api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {bearer(api_client, user)}")
+        cr = api_client.post(
+            f"/api/v1/households/{hh.id}/menus/",
+            {
+                "name": "Left menu",
+                "days": [
+                    {
+                        "meals": [
+                            {
+                                "mealtime": "Dinner",
+                                "dishes": [
+                                    {"dish_id": str(d.id), "leftovers": True},
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+            format="json",
+        )
+        mid = cr.data["id"]
+        res = api_client.post(
+            f"/api/v1/households/{hh.id}/menus/{mid}/apply/",
+            {"start_date": "2026-06-10", "overwrite_existing": False},
+            format="json",
+        )
+        assert res.status_code == status.HTTP_204_NO_CONTENT
+        res = api_client.get(
+            f"/api/v1/households/{hh.id}/schedule/",
+            {"start_date": "2026-06-10", "end_date": "2026-06-10"},
+        )
+        assert res.data["days"][0]["meals"][0]["dishes"][0]["leftovers"] is True
 
     def test_apply_conflict_without_overwrite(self, api_client):
         user = UserFactory()

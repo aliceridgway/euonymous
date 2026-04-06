@@ -23,6 +23,7 @@ from meal_planning.interfaces.api.menu_views import (
     MenuListCreateView,
 )
 from meal_planning.interfaces.api.schedule_views import (
+    ScheduledMealDishLeftoversPatchView,
     ScheduledMealDishRemoveView,
     ScheduleMealCreateView,
     ScheduleRangeView,
@@ -102,6 +103,11 @@ urlpatterns = [
         "households/<uuid:household_id>/dishes/",
         DishListCreateView.as_view(),
         name="dish-list-create",
+    ),
+    path(
+        "households/<uuid:household_id>/schedule/meal-dishes/<uuid:scheduled_meal_dish_id>/",
+        ScheduledMealDishLeftoversPatchView.as_view(),
+        name="schedule-meal-dish-leftovers-patch",
     ),
     path(
         "households/<uuid:household_id>/schedule/meals/<uuid:meal_id>/dishes/<uuid:dish_id>/",

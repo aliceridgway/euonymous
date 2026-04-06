@@ -294,6 +294,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/households/{household_id}/schedule/meal-dishes/{scheduled_meal_dish_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1_households_schedule_meal_dishes_partial_update"];
+        trace?: never;
+    };
     "/api/v1/households/{household_id}/schedule/meals/": {
         parameters: {
             query?: never;
@@ -578,6 +594,13 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            leftovers: boolean;
+        };
+        MenuDishEntryWriteRequest: {
+            /** Format: uuid */
+            dish_id: string;
+            /** @default false */
+            leftovers: boolean;
         };
         MenuMealRead: {
             /** Format: uuid */
@@ -587,7 +610,8 @@ export interface components {
         };
         MenuMealWriteNestedRequest: {
             mealtime: string;
-            dish_ids: string[];
+            dish_ids?: string[];
+            dishes?: components["schemas"]["MenuDishEntryWriteRequest"][];
         };
         MenuSummary: {
             /** Format: uuid */
@@ -612,6 +636,9 @@ export interface components {
             method?: string | null;
             /** Format: uri */
             url?: string | null;
+        };
+        PatchedScheduledMealDishLeftoversPatchRequest: {
+            leftovers?: boolean;
         };
         PatchedUpdateDishRequest: {
             name?: string;
@@ -674,6 +701,9 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** Format: uuid */
+            scheduled_meal_dish_id: string;
+            leftovers: boolean;
         };
         ScheduleMeal: {
             /** Format: uuid */
@@ -686,6 +716,8 @@ export interface components {
             date: string;
             mealtime: string;
             dish_name: string;
+            /** @default false */
+            leftovers: boolean;
         };
         ScheduleRangeResponse: {
             days: components["schemas"]["ScheduleDay"][];
@@ -1526,6 +1558,41 @@ export interface operations {
                 };
             };
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainError"];
+                };
+            };
+        };
+    };
+    v1_households_schedule_meal_dishes_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                household_id: string;
+                scheduled_meal_dish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedScheduledMealDishLeftoversPatchRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedScheduledMealDishLeftoversPatchRequest"];
+                "multipart/form-data": components["schemas"]["PatchedScheduledMealDishLeftoversPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -9,7 +9,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from meal_planning.application.dto.menu import MenuDayWriteDTO, MenuMealWriteDTO
+from meal_planning.application.dto.menu import (
+    MenuDayWriteDTO,
+    MenuDishWriteEntryDTO,
+    MenuMealWriteDTO,
+)
 from meal_planning.application.use_cases import household as household_uc
 from meal_planning.application.use_cases import menu as menu_uc
 from meal_planning.domain.exceptions import DomainError
@@ -70,7 +74,13 @@ def _validated_days_to_dtos(days: list) -> tuple[MenuDayWriteDTO, ...]:
             meals=tuple(
                 MenuMealWriteDTO(
                     mealtime=m["mealtime"],
-                    dish_ids=tuple(m["dish_ids"]),
+                    dishes=tuple(
+                        MenuDishWriteEntryDTO(
+                            dish_id=e["dish_id"],
+                            leftovers=e["leftovers"],
+                        )
+                        for e in m["dishes_resolved"]
+                    ),
                 )
                 for m in day["meals"]
             ),
@@ -91,7 +101,14 @@ def _menu_detail_payload(detail):
                     {
                         "id": str(m.id),
                         "mealtime": m.mealtime,
-                        "dishes": [{"id": str(x.id), "name": x.name} for x in m.dishes],
+                        "dishes": [
+                            {
+                                "id": str(x.id),
+                                "name": x.name,
+                                "leftovers": x.leftovers,
+                            }
+                            for x in m.dishes
+                        ],
                     }
                     for m in d.meals
                 ],

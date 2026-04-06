@@ -132,6 +132,60 @@ class TestShoppingListApi:
         assert len(detail["items"]) == 1
         assert Decimal(detail["items"][0]["quantity"]) == Decimal("5")
 
+    def test_import_skips_leftovers_occurrence(self, api_client):
+        user = UserFactory()
+        hh = HouseholdFactory()
+        MemberFactory(user=user, household=hh)
+        dish = DishFactory(household=hh, name="Curry")
+        ing = IngredientFactory(household=hh, name="Rice")
+        RecipeItemFactory(
+            recipe=dish.recipe,
+            ingredient=ing,
+            quantity=Decimal("2"),
+            unit=None,
+        )
+        day = ScheduledDayFactory(household=hh, date=date(2026, 3, 10))
+        m1 = ScheduledMealFactory(day=day, mealtime="Lunch")
+        m2 = ScheduledMealFactory(day=day, mealtime="Dinner")
+        ScheduledMealDishFactory(meal=m1, dish=dish, position=0, leftovers=True)
+        ScheduledMealDishFactory(meal=m2, dish=dish, position=0, leftovers=False)
+        sl = ShoppingListFactory(household=hh)
+        api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {bearer(api_client, user)}")
+        res = api_client.post(
+            f"/api/v1/households/{hh.id}/shopping-lists/{sl.id}/import-schedule/",
+            {"start_date": "2026-03-10", "end_date": "2026-03-10"},
+            format="json",
+        )
+        assert res.status_code == status.HTTP_204_NO_CONTENT
+        detail = api_client.get(
+            f"/api/v1/households/{hh.id}/shopping-lists/{sl.id}/",
+        ).data
+        assert len(detail["items"]) == 1
+        assert Decimal(detail["items"][0]["quantity"]) == Decimal("2")
+
+    def test_import_all_leftovers_no_recipe_lines(self, api_client):
+        user = UserFactory()
+        hh = HouseholdFactory()
+        MemberFactory(user=user, household=hh)
+        dish = DishFactory(household=hh)
+        ing = IngredientFactory(household=hh, name="Pepper")
+        RecipeItemFactory(recipe=dish.recipe, ingredient=ing, quantity=Decimal("1"))
+        day = ScheduledDayFactory(household=hh, date=date(2026, 3, 11))
+        meal = ScheduledMealFactory(day=day)
+        ScheduledMealDishFactory(meal=meal, dish=dish, leftovers=True)
+        sl = ShoppingListFactory(household=hh)
+        api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {bearer(api_client, user)}")
+        res = api_client.post(
+            f"/api/v1/households/{hh.id}/shopping-lists/{sl.id}/import-schedule/",
+            {"start_date": "2026-03-11", "end_date": "2026-03-11"},
+            format="json",
+        )
+        assert res.status_code == status.HTTP_204_NO_CONTENT
+        detail = api_client.get(
+            f"/api/v1/households/{hh.id}/shopping-lists/{sl.id}/",
+        ).data
+        assert len(detail["items"]) == 0
+
     def test_import_missing_recipe_quantity_defaults_to_one(self, api_client):
         user = UserFactory()
         hh = HouseholdFactory()

@@ -30,6 +30,7 @@ from meal_planning.interfaces.api.openapi_schema import (
 )
 from meal_planning.interfaces.api.serializers import (
     ScheduleDateRangeQuerySerializer,
+    ScheduledMealDishLeftoversPatchSerializer,
     ScheduleMealWriteSerializer,
 )
 
@@ -62,7 +63,15 @@ def _schedule_days_payload(rows):
                 {
                     "id": str(m.id),
                     "mealtime": m.mealtime,
-                    "dishes": [{"id": str(x.id), "name": x.name} for x in m.dishes],
+                    "dishes": [
+                        {
+                            "id": str(x.id),
+                            "name": x.name,
+                            "scheduled_meal_dish_id": str(x.scheduled_meal_dish_id),
+                            "leftovers": x.leftovers,
+                        }
+                        for x in m.dishes
+                    ],
                 }
                 for m in d.meals
             ],
@@ -146,9 +155,43 @@ class ScheduleMealCreateView(APIView):
                     day_date=v["date"],
                     mealtime=v["mealtime"],
                     dish_name=v["dish_name"],
+                    leftovers=v["leftovers"],
                 )
         except DomainValidationError as e:
             return domain_error_response(e)
+        except DomainError as e:
+            return domain_error_response(e)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(
+    request=ScheduledMealDishLeftoversPatchSerializer,
+    responses={
+        204: None,
+        404: DomainErrorSerializer,
+    },
+)
+class ScheduledMealDishLeftoversPatchView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, household_id, scheduled_meal_dish_id, *args, **kwargs):
+        try:
+            hid = UUID(str(household_id))
+            link_id = UUID(str(scheduled_meal_dish_id))
+        except ValueError:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        if not _membership_or_404(request, hid):
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        ser = ScheduledMealDishLeftoversPatchSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            with transaction.atomic():
+                schedule_uc.patch_scheduled_meal_dish_leftovers(
+                    _schedule_repo(),
+                    household_id=hid,
+                    scheduled_meal_dish_id=link_id,
+                    leftovers=ser.validated_data["leftovers"],
+                )
         except DomainError as e:
             return domain_error_response(e)
         return Response(status=status.HTTP_204_NO_CONTENT)

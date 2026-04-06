@@ -7,8 +7,12 @@ from uuid import UUID
 
 @dataclass(frozen=True, slots=True)
 class ScheduledDishLineDTO:
+    """`id` is the dish; `scheduled_meal_dish_id` is the meal–dish link (for PATCH)."""
+
+    scheduled_meal_dish_id: UUID
     id: UUID
     name: str
+    leftovers: bool
 
 
 @dataclass(frozen=True, slots=True)

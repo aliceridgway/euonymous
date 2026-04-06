@@ -290,6 +290,7 @@ class ScheduledMealDish(models.Model):
         related_name="scheduled_meal_links",
     )
     position = models.PositiveIntegerField(default=0)
+    leftovers = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
@@ -392,6 +393,7 @@ class MenuMealDish(models.Model):
         related_name="menu_meal_links",
     )
     position = models.PositiveIntegerField(default=0)
+    leftovers = models.BooleanField(default=False)
 
     class Meta:
         constraints = [

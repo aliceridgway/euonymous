@@ -11,7 +11,10 @@ export default function MenusPage() {
   const queryClient = useQueryClient()
   const [name, setName] = useState('')
   const [mealtime, setMealtime] = useState('Dinner')
-  const [dishIds, setDishIds] = useState<string[]>([])
+  /** Selected dishes for day 1, in pick order, with per-dish leftovers flag. */
+  const [menuDishes, setMenuDishes] = useState<{ dishId: string; leftovers: boolean }[]>(
+    [],
+  )
 
   const menusQuery = useQuery({
     queryKey: ['menus', householdId],
@@ -36,7 +39,8 @@ export default function MenusPage() {
   const createMutation = useMutation({
     mutationFn: async () => {
       if (!name.trim()) throw new Error('Menu name is required')
-      if (dishIds.length < 1) throw new Error('Pick at least one dish for the first day')
+      if (menuDishes.length < 1)
+        throw new Error('Pick at least one dish for the first day')
       const res = await apiFetch(`/api/v1/households/${householdId}/menus/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -44,7 +48,15 @@ export default function MenusPage() {
           name: name.trim(),
           days: [
             {
-              meals: [{ mealtime: mealtime.trim() || 'Dinner', dish_ids: dishIds }],
+              meals: [
+                {
+                  mealtime: mealtime.trim() || 'Dinner',
+                  dishes: menuDishes.map((r) => ({
+                    dish_id: r.dishId,
+                    leftovers: r.leftovers,
+                  })),
+                },
+              ],
             },
           ],
         }),
@@ -54,14 +66,22 @@ export default function MenusPage() {
     },
     onSuccess: () => {
       setName('')
-      setDishIds([])
+      setMenuDishes([])
       void queryClient.invalidateQueries({ queryKey: ['menus', householdId] })
     },
   })
 
   function toggleDish(id: string) {
-    setDishIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    setMenuDishes((prev) =>
+      prev.some((r) => r.dishId === id)
+        ? prev.filter((r) => r.dishId !== id)
+        : [...prev, { dishId: id, leftovers: false }],
+    )
+  }
+
+  function setDishLeftovers(id: string, leftovers: boolean) {
+    setMenuDishes((prev) =>
+      prev.map((r) => (r.dishId === id ? { ...r, leftovers } : r)),
     )
   }
 
@@ -94,19 +114,33 @@ export default function MenusPage() {
         <fieldset>
           <legend className="text-sm font-medium text-slate-800">Dishes for day 1</legend>
           <ul className="mt-2 max-h-48 overflow-auto rounded border border-slate-100 p-2">
-            {(dishesQuery.data ?? []).map((d) => (
-              <li key={d.id} className="flex items-center gap-2 py-1">
-                <input
-                  type="checkbox"
-                  checked={dishIds.includes(d.id)}
-                  onChange={() => toggleDish(d.id)}
-                  id={`dish-${d.id}`}
-                />
-                <label htmlFor={`dish-${d.id}`} className="text-sm">
-                  {d.name}
-                </label>
-              </li>
-            ))}
+            {(dishesQuery.data ?? []).map((d) => {
+              const row = menuDishes.find((r) => r.dishId === d.id)
+              const selected = Boolean(row)
+              return (
+                <li key={d.id} className="flex flex-wrap items-center gap-2 py-1">
+                  <input
+                    type="checkbox"
+                    checked={selected}
+                    onChange={() => toggleDish(d.id)}
+                    id={`dish-${d.id}`}
+                  />
+                  <label htmlFor={`dish-${d.id}`} className="text-sm">
+                    {d.name}
+                  </label>
+                  {selected ? (
+                    <label className="flex items-center gap-1 text-xs text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={row!.leftovers}
+                        onChange={(e) => setDishLeftovers(d.id, e.target.checked)}
+                      />
+                      Leftovers
+                    </label>
+                  ) : null}
+                </li>
+              )
+            })}
           </ul>
         </fieldset>
         {createMutation.isError && (

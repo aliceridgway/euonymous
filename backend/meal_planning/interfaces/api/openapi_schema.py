@@ -100,6 +100,8 @@ class RecipeItemCreatedSerializer(serializers.Serializer):
 class ScheduleDishSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     name = serializers.CharField()
+    scheduled_meal_dish_id = serializers.UUIDField()
+    leftovers = serializers.BooleanField()
 
 
 class ScheduleMealSerializer(serializers.Serializer):
@@ -126,6 +128,7 @@ class MenuSummarySerializer(serializers.Serializer):
 class MenuDishSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     name = serializers.CharField()
+    leftovers = serializers.BooleanField()
 
 
 class MenuMealReadSerializer(serializers.Serializer):

@@ -28,13 +28,14 @@ def _validate_menu_days(days: tuple[MenuDayWriteDTO, ...]) -> None:
             raise ValidationError("Each menu day must have at least one meal.")
         seen_mt: set[str] = set()
         for meal in day.meals:
-            if len(meal.dish_ids) < 1:
+            if len(meal.dishes) < 1:
                 raise ValidationError("Each meal must include at least one dish.")
             mt_key = meal.mealtime.strip().lower()
             if mt_key in seen_mt:
                 raise ValidationError("Duplicate mealtime on the same menu day.")
             seen_mt.add(mt_key)
-            if len(set(meal.dish_ids)) != len(meal.dish_ids):
+            dish_ids = [e.dish_id for e in meal.dishes]
+            if len(set(dish_ids)) != len(dish_ids):
                 raise ValidationError(
                     "The same dish cannot be added twice to one meal.",
                 )
@@ -46,7 +47,8 @@ def _collect_dish_ids_from_write(
     out: set[UUID] = set()
     for day in days:
         for meal in day.meals:
-            out.update(meal.dish_ids)
+            for entry in meal.dishes:
+                out.add(entry.dish_id)
     return frozenset(out)
 
 
@@ -181,4 +183,5 @@ def apply_menu_to_schedule(
                     day_date=target_date,
                     mealtime=meal.mealtime,
                     dish_id=dline.id,
+                    leftovers=dline.leftovers,
                 )

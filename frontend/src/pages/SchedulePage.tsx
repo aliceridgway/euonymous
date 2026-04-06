@@ -29,6 +29,7 @@ const addMealSchema = z.object({
   date: z.string().min(1),
   mealtime: z.string().min(1, 'Mealtime is required').max(200),
   dish_name: z.string().min(1, 'Dish name is required').max(200),
+  leftovers: z.boolean().optional().default(false),
 })
 
 export default function SchedulePage() {
@@ -74,6 +75,31 @@ export default function SchedulePage() {
     },
   })
 
+  const patchMealDishLeftovers = useMutation({
+    mutationFn: async ({
+      scheduledMealDishId,
+      leftovers,
+    }: {
+      scheduledMealDishId: string
+      leftovers: boolean
+    }) => {
+      const res = await apiFetch(
+        `/api/v1/households/${householdId}/schedule/meal-dishes/${scheduledMealDishId}/`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ leftovers }),
+        },
+      )
+      if (!res.ok) throw new Error(await errorMessageFromResponse(res))
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ['schedule', householdId],
+      })
+    },
+  })
+
   const removeDish = useMutation({
     mutationFn: async ({
       mealId,
@@ -101,6 +127,7 @@ export default function SchedulePage() {
       date: defaultRangeStart,
       mealtime: 'Dinner',
       dish_name: '',
+      leftovers: false,
     },
   })
 
@@ -151,6 +178,10 @@ export default function SchedulePage() {
             className="min-w-[10rem] flex-1 rounded border px-2 py-1"
             {...form.register('dish_name')}
           />
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" {...form.register('leftovers')} />
+            Leftovers
+          </label>
           <button
             type="submit"
             disabled={addMeal.isPending}
@@ -192,10 +223,33 @@ export default function SchedulePage() {
                   <ul className="ml-2 mt-1 flex flex-col gap-1">
                     {meal.dishes.map((dish) => (
                       <li
-                        key={dish.id}
+                        key={dish.scheduled_meal_dish_id}
                         className="flex flex-wrap items-center gap-2 text-sm text-slate-700"
                       >
                         <span>{dish.name}</span>
+                        {dish.leftovers ? (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+                            Leftovers
+                          </span>
+                        ) : null}
+                        <label
+                          className="inline-flex cursor-pointer items-center"
+                          title="Leftovers (recipe lines skipped when importing to shopping list)"
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 accent-amber-700"
+                            checked={dish.leftovers}
+                            disabled={patchMealDishLeftovers.isPending}
+                            aria-label="Leftovers"
+                            onChange={(e) =>
+                              patchMealDishLeftovers.mutate({
+                                scheduledMealDishId: dish.scheduled_meal_dish_id,
+                                leftovers: e.target.checked,
+                              })
+                            }
+                          />
+                        </label>
                         <button
                           type="button"
                           disabled={removeDish.isPending}

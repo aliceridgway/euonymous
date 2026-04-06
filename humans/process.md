@@ -104,4 +104,38 @@ As before, I instructed the LLM to generate an implmentation plan for Phase 1 an
 At the end of the implmentation, I was able to run the frontend and backend servers and log in.
 
 ### Executed Phase 2
+More of the same...
 
+### And so on...
+...Phase 3...
+...Phase 4...
+...Phase 5...
+...Phase 6...
+...Phase 7...
+
+This was a very tedious process. Because I'm not ready to authorise Cursor to run commands without asking me first, I had to keep a close eye on the agent as it would request authorisation for something several times per prompt.
+
+If you do a YouTube search for 'Matt Pocock Ralph Wiggum', he presents a bash script where you can instruct the agent to execute multiple phases automatically, but for that, you'd need the confidence to authorise the Agent to run shell commands without asking you first.
+
+### Did some testing
+
+#### Code First Impressions
+- I gave the LLM a coding style based on the book 'Clean Architecture' by Robert Martin. It did follow the proposed folder structure to a degree. The `domain` directory is a bit sparse but I'm not sure if it's because the app is so CRUD heavy.
+
+- On the frontend, I was very impressed by the React app. API requests were well structured using `useQuery` and easy to read.
+
+- I did notice the LLM preferred to put all markup into the pages rather than break it down into resusable components.
+
+
+#### UI First impressions
+The UI is basic but fully interactive. I didn't really give any UI specific instructions during the domain definition phase and it was refreshing that the LLM was able to make sensible decisions, even if I'll almost definitely refine it later.
+
+- Spotted a bug in the generation of menus. Created a bug report in `documentation/bug-reports` including Steps to Reproduce, Expected Results and Actual Results. I asked the LLM to investigate and append its investigation to the document. I then instructed it to write a plan to fix it. Reviewed the plan and then instructed the LLM to fix it. Bug was fixed in a single pass.
+
+- Spotted a cosmetic issue with the formatting of dates. Created a brief in `documentation/cosmetic-changes/`. Asked the LLM to plan a fix and then execute it.
+
+### Changed the scope
+
+I wanted to add the concept of 'leftovers' so that if you cook once for multiple days, then generated shopping lists won't repeat the ingredients.
+
+I wrote a brief and then instructed the LLM to ask clarifying questions. I then updated the brief accordingly. I tested the LLM's understanding by instructing it to update `documentation`. After reviewing `documentation`, I was happy that the LLM understood the assignment and instructed it to implement the plan.

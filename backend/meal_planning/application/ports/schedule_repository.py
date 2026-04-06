@@ -23,6 +23,15 @@ class ScheduleRepositoryPort(Protocol):
         day_date: date,
         mealtime: str,
         dish_id: UUID,
+        leftovers: bool = False,
+    ) -> None: ...
+
+    def update_scheduled_meal_dish_leftovers(
+        self,
+        *,
+        household_id: UUID,
+        scheduled_meal_dish_id: UUID,
+        leftovers: bool,
     ) -> None: ...
 
     def remove_dish_from_scheduled_meal(

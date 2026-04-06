@@ -89,6 +89,64 @@ class TestScheduleApi:
         link = ScheduledMealDish.objects.filter(dish=existing).first()
         assert link is not None
 
+    def test_schedule_meal_leftovers_get_and_patch(self, api_client):
+        user = UserFactory()
+        hh = HouseholdFactory()
+        MemberFactory(user=user, household=hh)
+        token = bearer(api_client, user)
+        d0 = date(2026, 4, 20)
+        res = api_client.post(
+            f"/api/v1/households/{hh.id}/schedule/meals/",
+            {
+                "date": d0.isoformat(),
+                "mealtime": "Dinner",
+                "dish_name": "Stew",
+                "leftovers": True,
+            },
+            format="json",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+        assert res.status_code == status.HTTP_204_NO_CONTENT
+        res = api_client.get(
+            f"/api/v1/households/{hh.id}/schedule/?"
+            f"start_date={d0.isoformat()}&end_date={d0.isoformat()}",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+        assert res.status_code == status.HTTP_200_OK
+        dish0 = res.data["days"][0]["meals"][0]["dishes"][0]
+        assert dish0["leftovers"] is True
+        assert dish0["name"] == "Stew"
+        link_id = dish0["scheduled_meal_dish_id"]
+        res = api_client.patch(
+            f"/api/v1/households/{hh.id}/schedule/meal-dishes/{link_id}/",
+            {"leftovers": False},
+            format="json",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+        assert res.status_code == status.HTTP_204_NO_CONTENT
+        res = api_client.get(
+            f"/api/v1/households/{hh.id}/schedule/?"
+            f"start_date={d0.isoformat()}&end_date={d0.isoformat()}",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+        assert res.data["days"][0]["meals"][0]["dishes"][0]["leftovers"] is False
+
+    def test_patch_scheduled_meal_dish_non_member_404(self, api_client):
+        user = UserFactory()
+        hh = HouseholdFactory()
+        dish = DishFactory(household=hh)
+        day = ScheduledDayFactory(household=hh, date=date(2026, 4, 21))
+        meal = ScheduledMealFactory(day=day, mealtime="Lunch")
+        link = ScheduledMealDishFactory(meal=meal, dish=dish)
+        token = bearer(api_client, user)
+        res = api_client.patch(
+            f"/api/v1/households/{hh.id}/schedule/meal-dishes/{link.id}/",
+            {"leftovers": True},
+            format="json",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+        assert res.status_code == status.HTTP_404_NOT_FOUND
+
     def test_duplicate_dish_on_same_meal_409(self, api_client):
         user = UserFactory()
         hh = HouseholdFactory()

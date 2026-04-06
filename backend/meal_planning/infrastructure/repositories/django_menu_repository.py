@@ -83,7 +83,11 @@ class DjangoMenuRepository(MenuRepositoryPort):
             meals_out: list[MenuMealReadDTO] = []
             for meal in md.meals.all():
                 dishes = tuple(
-                    MenuDishLineDTO(id=x.dish_id, name=x.dish.name)
+                    MenuDishLineDTO(
+                        id=x.dish_id,
+                        name=x.dish.name,
+                        leftovers=x.leftovers,
+                    )
                     for x in meal.meal_dishes.all()
                 )
                 meals_out.append(
@@ -110,8 +114,13 @@ class DjangoMenuRepository(MenuRepositoryPort):
             for meal in day.meals:
                 mt = _normalize_mealtime(meal.mealtime)
                 mm = MenuMeal.objects.create(menu_day=md, mealtime=mt)
-                for i, did in enumerate(meal.dish_ids, start=1):
-                    MenuMealDish.objects.create(meal=mm, dish_id=did, position=i)
+                for i, entry in enumerate(meal.dishes, start=1):
+                    MenuMealDish.objects.create(
+                        meal=mm,
+                        dish_id=entry.dish_id,
+                        position=i,
+                        leftovers=entry.leftovers,
+                    )
         return menu.id
 
     def update_menu(
@@ -138,8 +147,13 @@ class DjangoMenuRepository(MenuRepositoryPort):
                 for meal in day.meals:
                     mt = _normalize_mealtime(meal.mealtime)
                     mm = MenuMeal.objects.create(menu_day=md, mealtime=mt)
-                    for i, did in enumerate(meal.dish_ids, start=1):
-                        MenuMealDish.objects.create(meal=mm, dish_id=did, position=i)
+                    for i, entry in enumerate(meal.dishes, start=1):
+                        MenuMealDish.objects.create(
+                            meal=mm,
+                            dish_id=entry.dish_id,
+                            position=i,
+                            leftovers=entry.leftovers,
+                        )
 
     def menu_references_deleted_dish(
         self,

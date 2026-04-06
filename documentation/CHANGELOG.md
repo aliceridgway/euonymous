@@ -4,6 +4,16 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-05 (Implementation — leftovers on schedule, menus, import)
+
+| Field | Details |
+| --- | --- |
+| **Files** | `backend/meal_planning/**` (migration `0007`, ORM, DTOs, schedule/menu/shopping use cases, repositories, API serializers/views/urls, tests), `frontend/openapi.json`, `frontend/src/api/generated/schema.d.ts`, `frontend/src/pages/{SchedulePage,MenusPage,MenuDetailPage}.tsx`, `AGENTS.md` |
+| **Prompt** | Implement `documentation/scope-changes/1-leftovers/plan.md`. |
+| **Summary** | Added boolean **`leftovers`** on **`ScheduledMealDish`** and **`MenuMealDish`**; schedule **GET** exposes **`scheduled_meal_dish_id`** and **`leftovers`**; **POST** add-meal accepts optional **`leftovers`**; **PATCH** `.../schedule/meal-dishes/<id>/`; menus accept **`dish_ids`** *or* **`dishes`** `{ dish_id, leftovers? }`; apply copies **`leftovers`**; shopping **import-schedule** skips leftovers occurrences; SPA checkboxes, badge, and PATCH toggle. OpenAPI + codegen refreshed. |
+
+---
+
 ## 2026-04-05 (Scope change — leftovers plan and domain docs)
 
 | Field | Details |

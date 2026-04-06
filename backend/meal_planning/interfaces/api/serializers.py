@@ -141,14 +141,57 @@ class ScheduleMealWriteSerializer(serializers.Serializer):
     date = serializers.DateField()
     mealtime = serializers.CharField(max_length=200)
     dish_name = serializers.CharField(max_length=200)
+    leftovers = serializers.BooleanField(required=False, default=False)
+
+
+class ScheduledMealDishLeftoversPatchSerializer(serializers.Serializer):
+    leftovers = serializers.BooleanField()
+
+
+class MenuDishEntryWriteSerializer(serializers.Serializer):
+    dish_id = serializers.UUIDField()
+    leftovers = serializers.BooleanField(required=False, default=False)
 
 
 class MenuMealWriteNestedSerializer(serializers.Serializer):
     mealtime = serializers.CharField(max_length=200)
     dish_ids = serializers.ListField(
         child=serializers.UUIDField(),
-        min_length=1,
+        required=False,
     )
+    dishes = MenuDishEntryWriteSerializer(many=True, required=False)
+
+    def validate(self, attrs):
+        dish_ids = attrs.pop("dish_ids", None)
+        dishes = attrs.pop("dishes", None)
+        if dishes is not None and dish_ids is not None:
+            raise serializers.ValidationError(
+                "Provide either dish_ids or dishes, not both.",
+            )
+        if dishes is not None:
+            if len(dishes) < 1:
+                raise serializers.ValidationError(
+                    {"dishes": "Each meal must include at least one dish."},
+                )
+            resolved = [
+                {
+                    "dish_id": e["dish_id"],
+                    "leftovers": bool(e.get("leftovers", False)),
+                }
+                for e in dishes
+            ]
+        elif dish_ids is not None:
+            if len(dish_ids) < 1:
+                raise serializers.ValidationError(
+                    {"dish_ids": "Each meal must include at least one dish."},
+                )
+            resolved = [{"dish_id": i, "leftovers": False} for i in dish_ids]
+        else:
+            raise serializers.ValidationError(
+                "Each meal must include dish_ids or dishes.",
+            )
+        attrs["dishes_resolved"] = resolved
+        return attrs
 
 
 class MenuDayWriteNestedSerializer(serializers.Serializer):

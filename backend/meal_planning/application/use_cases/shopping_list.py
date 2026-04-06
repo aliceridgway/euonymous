@@ -149,18 +149,23 @@ def import_scheduled_meals_to_shopping_list(
         start_date=start_date,
         end_date=end_date,
     )
-    ordered_dish_ids: list[UUID] = []
+    ordered_occurrences: list[tuple[UUID, bool]] = []
     for day in days:
         for meal in day.meals:
             for dish in meal.dishes:
-                ordered_dish_ids.append(dish.id)
-    if not ordered_dish_ids:
+                ordered_occurrences.append((dish.id, dish.leftovers))
+    if not ordered_occurrences:
         return
+    dish_ids_for_lines = frozenset(
+        did for did, is_leftovers in ordered_occurrences if not is_leftovers
+    )
     lines_by_dish = repertoire_repo.recipe_lines_by_dish_id(
         household_id=household_id,
-        dish_ids=frozenset(ordered_dish_ids),
+        dish_ids=dish_ids_for_lines,
     )
-    for dish_id in ordered_dish_ids:
+    for dish_id, is_leftovers in ordered_occurrences:
+        if is_leftovers:
+            continue
         for line in lines_by_dish.get(dish_id, ()):
             qty = line.quantity if line.quantity is not None else Decimal("1")
             if qty <= 0:
