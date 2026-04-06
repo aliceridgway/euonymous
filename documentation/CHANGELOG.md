@@ -4,6 +4,34 @@ Edits to files in `documentation/` are logged here (see `AGENTS.md`).
 
 ---
 
+## 2026-04-06 (Docs — Phase 8 EC2 deployment notes)
+
+| Field | Details |
+| --- | --- |
+| **Files** | `documentation/implementation-plan.md` |
+| **Prompt** | Update Phase 8 to consider deployment to EC2; use WhiteNoise and Gunicorn. |
+| **Summary** | Expanded **Phase 8** into an EC2 deploy checklist (Gunicorn + systemd, WhiteNoise static strategy + collectstatic, nginx TLS reverse proxy, RDS env guidance, CORS/CSRF/cookie flags for S3/CloudFront frontend, logging and health checks). |
+
+---
+
+## 2026-04-06 (Docs — Phase 8 implementation plan)
+
+| Field | Details |
+| --- | --- |
+| **Files** | `documentation/implementation-plan/phase-8/phase-8.md` |
+| **Prompt** | Create an implementation plan for Phase 8 and write to `documentation/implementation-plan/phase-8/phase-8.md`. |
+| **Summary** | Added an actionable Phase 8 plan (Gunicorn + systemd, WhiteNoise static, nginx TLS reverse proxy, env/settings, release steps, verification checklist for CloudFront SPA + EC2 API + RDS). |
+
+---
+
+## 2026-04-06 (Phase 8 implemented — EC2 hardening)
+
+| Field | Details |
+| --- | --- |
+| **Files** | `backend/config/settings.py`, `backend/config/gunicorn.conf.py`, `backend/pyproject.toml`, `ops/**`, `documentation/implementation-plan/phase-8/summary.md` |
+| **Prompt** | Implement `documentation/implementation-plan/phase-8/phase-8.md` and write a summary. |
+| **Summary** | Added **Gunicorn** + **WhiteNoise**, production guards and proxy/static/security settings, plus EC2 ops templates (systemd unit, nginx TLS reverse proxy + basic rate limiting, env template, release checklist). Verified `collectstatic`, `pytest`, and `ruff`. |
+
 ## 2026-04-05 (Implementation — leftovers on schedule, menus, import)
 
 | Field | Details |

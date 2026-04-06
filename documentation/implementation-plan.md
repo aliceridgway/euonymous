@@ -176,7 +176,65 @@ Work can start earlier in parallel; this phase completes the product UX.
 | Indexes | `(household_id, date)` on days; `(household_id, name)` on dishes and ingredients; FK indexes as needed for schedule imports. |
 | Rate limiting / abuse | Login and invite endpoints. |
 | Observability | Structured logging for use case failures; optional Sentry. |
-| Deployment | Document container images (registry tags), runtime env vars, migration strategy on deploy, reverse proxy/TLS, and cookie `Secure` in production; `collectstatic` if served from Django or baked into the image. |
+| Deployment (EC2) | Treat this phase as “**deployable to EC2**”, not just documentation. Use **Gunicorn** and **WhiteNoise**. See checklist below. |
+
+### Phase 8 checklist — deploy backend to EC2 (Gunicorn + WhiteNoise)
+
+#### Runtime topology (assumed for this repo)
+
+- **Frontend**: static build hosted on **S3/CloudFront**.
+- **Backend**: Django on an **EC2 instance** behind **nginx** (TLS terminates on nginx).
+- **Database**: **RDS PostgreSQL**.
+- **Process manager**: **systemd** running **Gunicorn** (not `runserver`).
+
+If your topology changes later (ALB termination, Docker on EC2, etc.), update these assumptions and the cookie/CORS settings below accordingly.
+
+#### Deliverables
+
+- **Gunicorn process**:
+  - Add Gunicorn as a dependency and document the production command (e.g. `gunicorn config.wsgi:application`).
+  - Ensure the WSGI app runs with `DEBUG=False` and fails fast when required env vars are missing.
+- **WhiteNoise static files**:
+  - Add `whitenoise` and configure `STATIC_ROOT` + WhiteNoise middleware.
+  - Choose a WhiteNoise storage (e.g. `CompressedManifestStaticFilesStorage`) and document it.
+  - Make `collectstatic --noinput` part of the deploy/release procedure.
+- **nginx reverse proxy + TLS**:
+  - Document an nginx site config that:
+    - Terminates TLS (HTTP → HTTPS redirect).
+    - Proxies `/api/` (or the whole site) to Gunicorn’s local port.
+    - Serves `/static/` from `STATIC_ROOT` (optional; WhiteNoise can serve static too—pick one approach and keep it consistent).
+  - Document proxy headers (`X-Forwarded-Proto`, `X-Forwarded-For`) and corresponding Django settings (`SECURE_PROXY_SSL_HEADER`).
+- **systemd service**:
+  - Add a systemd unit file template for the backend service (env file path, working directory, exec command, restart policy).
+  - Include a deploy note for log access via `journalctl`.
+- **Release steps (migrate + static)**:
+  - Define an explicit, repeatable release procedure:
+    - `python manage.py migrate`
+    - `python manage.py collectstatic --noinput`
+    - restart the systemd service
+  - Document rollback expectations (migrations are forward-moving unless you have explicit down-migration support).
+- **Production settings (security + cookies)**:
+  - **Required**:
+    - `DEBUG=False`, `SECRET_KEY` from env, `ALLOWED_HOSTS` from env.
+    - `CSRF_TRUSTED_ORIGINS` set for the CloudFront SPA origin.
+    - `SECURE_PROXY_SSL_HEADER`, `SECURE_SSL_REDIRECT=True` (when TLS terminates at nginx).
+  - **CORS / credentials**:
+    - `CORS_ALLOWED_ORIGINS` includes the CloudFront SPA origin.
+    - `CORS_ALLOW_CREDENTIALS=True` if using cookie-based refresh (this repo does).
+  - **Refresh cookie flags**:
+    - `REFRESH_COOKIE_SECURE=true` in production.
+    - Pick `SameSite` based on how the SPA calls the API:
+      - If the SPA is on a different site (common with CloudFront + separate API domain), you will likely need `SameSite=None` **and** `Secure`.
+      - If you proxy the API under the same site as the SPA, `Lax` can work.
+    - Document these choices and test in a real browser against the production origins.
+- **Health checks**:
+  - Keep `GET /health/` no-auth and lightweight; document it as the EC2/nginx health endpoint.
+- **Logging / observability**:
+  - Ensure logs go to stdout/stderr (captured by journald via systemd).
+  - Add a minimal request log (method, path, status, duration) and structured error logs for use-case failures; optionally add Sentry.
+- **RDS considerations**:
+  - Document `DATABASE_URL` shape, security group rules, and connection limits.
+  - Consider connection pooling (later) if you scale workers up.
 
 ---
 

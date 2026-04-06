@@ -1,0 +1,26 @@
+[Unit]
+Description=Euonymous backend (Gunicorn)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/srv/euonymous/backend
+EnvironmentFile=/etc/euonymous/backend.env
+
+# Gunicorn runs the Django WSGI app.
+ExecStart=/srv/euonymous/backend/.venv/bin/gunicorn config.wsgi:application --config config/gunicorn.conf.py
+
+Restart=always
+RestartSec=5
+
+# systemd collects stdout/stderr via journald by default.
+StandardOutput=journal
+StandardError=journal
+
+# Lock down a bit (adjust if you need e.g. to write to a media dir).
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+
